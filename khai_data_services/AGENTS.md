@@ -34,7 +34,7 @@ framework in `khai.harness.cv`; the operation runtime in `khai.op`.
 ## Commits and tests
 
 Title `[KHAI-<id>][<Type>] <imperative title>`, `git commit -s`, no `Co-Authored-By`; commit locally.
-`make dev` installs `khai[op]` editable from the sibling tao-khai checkout `$(TAO_CORE)` (default
-`../../tao-khai`, its `khai/` folder is the `khai` project) plus this project editable; `make test` runs
+`make dev` installs `khai[op]` editable from the `tao-core` submodule `$(TAO_CORE)` (default
+`../tao-core`, its `khai/` folder is the `khai` project) plus this project editable; `make test` runs
 the suites (no PyTorch); `make lint` runs lint-imports; `make image` builds the container from the
 `dist/` wheels.

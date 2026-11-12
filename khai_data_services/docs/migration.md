@@ -26,6 +26,6 @@ The distribution is `khai-data-services`. It is found through entry points: `kha
 
 ## Notes
 
-- tao-core is not a submodule. Until `khai` is published as a package, `make dev`, `make wheels` and
-  `make image` read it from a sibling checkout (`TAO_CORE`, default `../../tao-khai`).
+- tao-core is this repository's `tao-core` submodule, pinned to khai/tao-khai. Until `khai` is published
+  as a package, `make dev`, `make wheels` and `make image` read it from there (`TAO_CORE`, default `../tao-core`).
 - The image is `khai-data:dev`. It installs wheels only.

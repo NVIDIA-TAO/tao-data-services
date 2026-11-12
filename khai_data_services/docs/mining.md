@@ -86,10 +86,10 @@ Review acquired samples and evaluate improvements on a separate validation set.
 
 ## Native `khai-op mine`
 
-Install the sibling tao-core checkout and this repo's ops extra:
+Install tao-core from the `tao-core` submodule and this repo's ops extra:
 
 ```bash
-uv pip install -e "../../tao-khai/khai[op]" -e ".[ops]"
+uv pip install -e "../tao-core/khai[op]" -e ".[ops]"
 ```
 
 Resolve the desired method on the composition side. For example, create
@@ -188,7 +188,7 @@ Existing `SelectRequest`/`Selection` own artifact transport and publication.
 The new image request describes already staged worker-local paths.
 
 Core mining contracts and configuration live in tao-core's `khai` package
-(`$(TAO_CORE)/khai`, default `../../tao-khai/khai`).
+(`$(TAO_CORE)/khai`, default `../tao-core/khai`).
 
 Inference is batched, but the embedding pool stays in RAM. Exact search costs
 approximately `O(Q*N*D)`; novelty updates add `O(B*N*D)` for B selections. Sharded
