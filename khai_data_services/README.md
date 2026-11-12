@@ -12,9 +12,8 @@ auto-labeling, verification and the dataset services).
 `lint-imports` keeps both contracts (see `pyproject.toml`).
 
 ```bash
-make dev      # editable khai[op] from the sibling tao-khai checkout (TAO_CORE, default
-              # ../../tao-khai) plus this project — a fresh clone needs that sibling checkout
-              # until tao-core is pushed and pinned
+make dev      # editable khai[op] from the tao-core submodule (TAO_CORE, default ../tao-core)
+              # plus this project — in a fresh clone run `git submodule update --init tao-core` first
 make test     # pytest tests (gear + ops — no PyTorch)
 make lint     # lint-imports
 make wheels   # build dist/*.whl for the image (this repo, khai)
