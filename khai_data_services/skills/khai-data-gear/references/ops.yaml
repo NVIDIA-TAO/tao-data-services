@@ -1,0 +1,35 @@
+# The ops this gear package starts as Jobs. tests/gear/test_ops_yaml.py checks it against the builders and
+# against `khai-op describe`. The common steps (evaluate, predict, train, keep_best) belong to the harness.
+ops:
+  - name: profile
+    summary: Count the pool samples not trained on yet.
+    stack: data
+    started_by: [check_pool]
+    components: [inspect.pool.remaining]
+    inputs: [schema_version, pool, exclude]
+    outputs: [count]
+    methods: []
+  - name: analyze
+    summary: Find the failures with the task's gap analyzer, from saved predictions; no model is loaded.
+    stack: data
+    started_by: [analyze]
+    components: ["analyze.<model>.<task>"]   # the bound model's analyzer
+    inputs: [analysis_request]               # the request the common predict step produced, sent whole
+    outputs: [report]                        # the whole result is the gap report
+    methods: [task_metrics]                  # registered skeleton; the analyzer component does the work today
+  - name: check_embeddings
+    summary: Before any Job, check every query and pool sample has an embedding in the policy's space.
+    stack: data
+    started_by: [mine]                       # the mine step's precondition, for the neighbour selector only
+    components: []                           # a dataset service, not a component
+    inputs: [datasets, space]
+    outputs: []
+    methods: []
+  - name: mine
+    summary: Select pool samples near the failures with the site's mining method.
+    stack: data
+    started_by: [mine]
+    components: [select.annotated.embedding-neighbors, "mine.<model>"]   # neighbour selector, or hybrid mining
+    inputs: [schema_version, report, routing, checkpoint, proxy, pool, heldout, configuration, exclude]
+    outputs: [count, sample_ids]
+    methods: [hybrid_mining, knn_embedding]
