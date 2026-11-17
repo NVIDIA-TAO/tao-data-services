@@ -1,0 +1,256 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+"""gap_analysis.astra_attribute: failures from attribute metadata, VLM confirmation, ranking, report shape."""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from khai.core.cv import defaults
+from khai.core.cv.vocab import Method, Module
+from khai.op import registry
+from khai_data_services.ops.methods.gap_analysis import astra_attribute as astra
+from khai_data_services.ops.methods.gap_analysis import pas_trace
+from khai_data_services.ops.methods.gap_analysis.astra_client import AstraClient, AstraError, parse_verdicts
+
+PARAMS = {**defaults.method_params("gap_analysis", "astra_attribute"), "minimum_support": 2, "verify": False}
+
+
+def dataset():
+    """Twelve queries asking for a red top (eight retrieve a blue one: a violation); four asking for black shoes (all retrieve
+    white ones); eight asking for a hat (all satisfied). The global violation rate is 12/24."""
+    rows, predictions = [], []
+    images = {"red": {"top": "red"}, "blue": {"top": "blue"}, "white": {"shoes": "white"}, "black": {"shoes": "black"}, "hat": {"hat": "yes"}}
+    for name, attributes in images.items():
+        rows.append({"sample_id": f"img-{name}", "image_id": name, "file_name": f"{name}.jpg", "caption": f"image {name}",
+                     "query_type": "gallery", "attributes": attributes, "requested": {}})
+        predictions.append(None)
+    for n in range(12):
+        rows.append({"sample_id": f"top-{n}", "image_id": "red", "file_name": "red.jpg", "caption": f"red top {n}", "query_type": "hard",
+                     "attributes": {"top": "red"}, "requested": {"top": "red"}})
+        predictions.append({"top": ["blue" if n < 8 else "red"], "gt": ["red"]})
+    for n in range(4):
+        rows.append({"sample_id": f"shoe-{n}", "image_id": "black", "file_name": "black.jpg", "caption": f"black shoes {n}",
+                     "query_type": "hard", "attributes": {"shoes": "black"}, "requested": {"shoes": "black"}})
+        predictions.append({"top": ["white"], "gt": ["black"]})
+    for n in range(8):
+        rows.append({"sample_id": f"hat-{n}", "image_id": "hat", "file_name": "hat.jpg", "caption": f"a hat {n}", "query_type": "hard",
+                     "attributes": {"hat": "yes"}, "requested": {"hat": "yes"}})
+        predictions.append({"top": ["hat"], "gt": ["hat"]})
+    return rows, predictions
+
+
+class FakeClient:
+    """Confirms every violation of the ``top`` claims, refutes those of ``shoes`` (the reference does not show them)."""
+
+    calls_made = cache_hits = 0
+
+    def __init__(self, params, cache_path=None, seed_cache=None, api_key=None):
+        FakeClient.calls_made = 0
+
+    def require_key(self):
+        pass
+
+    def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id):
+        FakeClient.calls_made += 1
+        return [{"a": not claim.startswith("shoes"), "b": False} for claim in claims]
+
+
+class StatisticsTests(unittest.TestCase):
+    def test_a_query_fails_when_its_top1_image_violates_a_requested_attribute(self):
+        rows, predictions = dataset()
+        stats = astra.failure_records(rows, predictions, ())
+        self.assertEqual((len(stats["records"]), sum(r["failed"] for r in stats["records"])), (24, 12))
+        self.assertEqual((stats["n_req"][("top", "red")], stats["n_viol"][("top", "red")]), (12, 8))
+        self.assertEqual(stats["n_viol"][("shoes", "black")], 4)
+
+    def test_list_values_and_wildcards(self):
+        row = {"requested": {"accessory": ["hat", "bag"], "top": None}}
+        self.assertEqual(astra.requested_groups(row), [("accessory", "bag"), ("accessory", "hat")])
+        self.assertEqual(astra.violated_groups(row, {"accessory": ["hat"]}), [("accessory", "bag")])
+        self.assertEqual(astra.violated_groups(row, {}), [("accessory", "bag"), ("accessory", "hat")])
+
+    def test_a_query_with_several_rows_is_satisfied_by_any_of_them(self):
+        rows, predictions = dataset()
+        rows.append({**rows[5], "sample_id": "top-0-alt", "requested": {"top": "blue"}})   # same caption, other metadata
+        predictions.append(predictions[5])
+        stats = astra.failure_records(rows, predictions, ())
+        self.assertFalse(next(r for r in stats["records"] if r["sample_id"] == "top-0-alt")["failed"])
+
+
+class RankingTests(unittest.TestCase):
+    def test_budget_ranks_excess_violations_and_drops_groups_no_worse_than_average(self):
+        stats = astra.failure_records(*dataset(), ())
+        candidates = astra.candidate_groups(stats, PARAMS)
+        weak, _ = astra.rank_groups(stats, PARAMS, candidates, None, len(candidates))
+        self.assertEqual([g["label"] for g in weak], ["top=red", "shoes=black"])   # global rate 12/24: top 8/12 and shoes 4/4 beat it (excess 2 each, ties by queries); hat 0/8 scores zero
+
+    def test_topk_ranks_the_violation_rate_and_keeps_k(self):
+        params = {**PARAMS, "selection": "topk", "weak_group_count": 1}
+        stats = astra.failure_records(*dataset(), ())
+        weak, _ = astra.rank_groups(stats, params, astra.candidate_groups(stats, params), None, 1)
+        self.assertEqual([g["label"] for g in weak], ["shoes=black"])
+
+    def test_too_few_supported_groups_raise(self):
+        stats = astra.failure_records(*dataset(), ())
+        with self.assertRaises(ValueError):
+            astra.candidate_groups(stats, {**PARAMS, "minimum_support": 100})
+
+    def test_confirmation_rate_is_shrunk_towards_the_global_rate(self):
+        stats = astra.failure_records(*dataset(), ())
+        params = {**PARAMS, "verify": True}
+        candidates = astra.candidate_groups(stats, params)
+        tally = {("top", "red"): {"decided": 10, "confirmed": 10}, ("shoes", "black"): {"decided": 10, "confirmed": 0}}
+        weak, groups = astra.rank_groups(stats, params, candidates, tally, 2)
+        rate = {g["label"]: g["confirm_rate"] for g in groups}
+        self.assertAlmostEqual(rate["top=red"], (10 + 5 * 0.5) / 15)
+        self.assertAlmostEqual(rate["shoes=black"], (0 + 5 * 0.5) / 15)
+        self.assertEqual([g["label"] for g in weak], ["top=red"])   # shoes: confirmation 0.17 < min_confirm 0.2
+
+
+class MethodTests(unittest.TestCase):
+    def run_method(self, params, **request):
+        rows, predictions = dataset()
+        identity = {"model": "m", "task_profile": "embedding.retrieval.v1", "protocol": "p"}
+        method = registry.get(Module.GAP_ANALYSIS, Method.ASTRA_ATTRIBUTE)(params)
+        return method.run({"rows": rows, "predictions": predictions, "images": "/images", "identity": identity, **request}, None)
+
+    def test_registered_with_default_params(self):
+        self.assertIn((Module.GAP_ANALYSIS, "astra_attribute"), registry.names(Module.GAP_ANALYSIS))
+        registry.get(Module.GAP_ANALYSIS, Method.ASTRA_ATTRIBUTE)(defaults.method_params("gap_analysis", "astra_attribute"))
+
+    def test_report_has_the_gap_report_shape_without_a_vlm(self):
+        report = self.run_method(PARAMS)
+        self.assertEqual((report["kind"], report["sample_count"], report["bad_sample_count"]), ("khai.gap-report", 24, 12))
+        self.assertEqual([f["slice"] for f in report["failures"]], ["top=red", "shoes=black"])
+        failure = report["failures"][0]
+        self.assertEqual((failure["rank"], failure["support"], failure["affected_count"], len(failure["sample_ids"])), (1, 12, 8, 8))
+        self.assertTrue(set(failure["sample_ids"]) <= {s["sample_id"] for s in report["samples"] if s["bad"]})
+        self.assertEqual(report["summary"]["vlm"]["verified"], False)
+
+    def test_vlm_verification_downweights_unconfirmed_groups(self):
+        with mock.patch.object(astra, "AstraClient", FakeClient):
+            report = self.run_method({**PARAMS, "verify": True, "min_confirm": 0.5})
+        self.assertEqual([f["slice"] for f in report["failures"]], ["top=red"])   # shoes: the VLM never saw it in the reference
+        self.assertEqual(report["summary"]["vlm"]["planned_calls"], FakeClient.calls_made)
+
+    def test_target_rows_caps_the_report(self):
+        report = self.run_method({**PARAMS, "target_rows": 6, "rows_per_group": 4})
+        self.assertEqual([len(f["sample_ids"]) for f in report["failures"]], [4, 2])
+
+    def test_no_predictions_raise(self):
+        with self.assertRaises(ValueError):
+            self.run_method(PARAMS, predictions=[None] * 20)
+
+
+def pas_dataset(folder):
+    """The ``dataset()`` of PAS eval pairs (attribute ids), its ``pas_per_query.json`` and vocabulary files in ``folder``."""
+    folder = Path(folder)
+    (folder / "attribute_vocab.json").write_text(json.dumps({"attributes": ["top", "shoes"], "id_to_value": {
+        "top": ["red", "blue", "not visible"], "shoes": ["black", "white"]}}))
+    (folder / "accessory_vocab.json").write_text(json.dumps({"id_to_value": ["hat", "bag"]}))
+    images = {"red": ([0, -1], []), "blue": ([1, -1], []), "white": ([-1, 1], []), "black": ([-1, 0], []), "hat": ([-1, -1], [0])}
+    key = lambda name: f"D\timages/D/{name}.jpg"   # noqa: E731
+    pairs, trace = [], []
+
+    def pair(name, caption, text_attrs, text_acc=()):
+        values, accessories = images[name]
+        pairs.append({"dataset": "D", "query_type": "hard", "caption": caption, "unique_name": f"{name}.jpg", "image_path": f"images/D/{name}.jpg",
+                      "image_attr_values": values, "image_accessory_ids": accessories, "text_attr_values": text_attrs, "text_accessory_ids": list(text_acc)})
+
+    for name in ("blue", "white"):   # images only retrieved, never queried: no caption
+        pairs.append({**{k: v for k, v in zip(("image_attr_values", "image_accessory_ids"), images[name])}, "dataset": "D", "query_type": "gallery",
+                      "caption": "", "unique_name": f"{name}.jpg", "image_path": f"images/D/{name}.jpg", "text_attr_values": [], "text_accessory_ids": []})
+    for n in range(12):
+        pair("red", f"red top {n}", [0, -1])
+        trace.append({"dataset": "D", "query_type": "hard", "caption": f"red top {n}", "gt": [key("red")], "top": [key("blue" if n < 8 else "red")]})
+    for n in range(4):
+        pair("black", f"black shoes {n}", [-1, 0])
+        trace.append({"dataset": "D", "query_type": "hard", "caption": f"black shoes {n}", "gt": [key("black")], "top": [key("white")]})
+    for n in range(8):
+        pair("hat", f"a hat {n}", [-1, -1], [0])
+        trace.append({"dataset": "D", "query_type": "hard", "caption": f"a hat {n}", "gt": [key("hat")], "top": [key("hat")]})
+    (folder / "pas_per_query.json").write_text(json.dumps(trace))
+    return pairs, folder
+
+
+class PasTraceTests(unittest.TestCase):
+    def test_ids_become_labels_and_not_visible_is_missing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            pairs, _ = pas_dataset(folder)
+            vocabulary = pas_trace.Vocabulary(folder)
+            self.assertEqual(vocabulary.attributes([2, 1]), {"shoes": "white"})   # "not visible" top
+            rows = pas_trace.pas_rows(pairs, vocabulary)
+            hat = next(r for r in rows if r["caption"] == "a hat 0")
+            self.assertEqual((hat["requested"], hat["attributes"]), ({"accessory": ["hat"]}, {"accessory": ["hat"]}))
+            self.assertEqual(hat["image_id"], "D\timages/D/hat.jpg")
+            self.assertEqual(len({r["sample_id"] for r in rows}), len(rows))
+
+    def test_trace_records_are_matched_on_dataset_type_and_caption(self):
+        with tempfile.TemporaryDirectory() as folder:
+            pairs, _ = pas_dataset(folder)
+            rows = pas_trace.pas_rows(pairs, pas_trace.Vocabulary(folder))
+            found = pas_trace.trace_predictions(rows, pas_trace.load_trace(Path(folder) / pas_trace.TRACE_FILE))
+            self.assertEqual(sum(f is not None for f in found), 24)
+            self.assertIsNone(found[0])   # the gallery-only row was not a query
+            self.assertEqual(found[2]["top"], ["D\timages/D/blue.jpg"])
+
+
+class FlowTests(unittest.TestCase):
+    def pack(self, params):
+        from types import SimpleNamespace
+        analyzer = SimpleNamespace(model_id="m", pack=SimpleNamespace(manifest={"tasks": ["embedding.retrieval.v1"]}), task=SimpleNamespace(protocol="p"))
+        choice = SimpleNamespace(name=Method.ASTRA_ATTRIBUTE, params=params)
+        return SimpleNamespace(gap_analyzer=analyzer, resolved=SimpleNamespace(method=lambda module: choice),
+                               evaluator=SimpleNamespace(predictions=lambda r, i: [None] * len(r), measure=lambda r, i, p: [{}] * len(r),
+                                                         metrics=lambda m: {"ok": 1.0}))
+
+    def test_analyze_reads_pas_per_query_when_the_job_names_the_method(self):
+        from khai_data_services.ops import flows
+        with tempfile.TemporaryDirectory() as folder:
+            pairs, _ = pas_dataset(folder)
+            manifest, output = Path(folder) / "rows.jsonl", Path(folder) / "out"
+            manifest.write_text("".join(json.dumps(row) + "\n" for row in pairs))
+            output.mkdir()
+            job = {"dataset": {"manifest": str(manifest), "images": folder},
+                   "options": {"gap_options": {"trace": str(Path(folder) / "pas_per_query.json"), "vocab_dir": folder, "query_types": ["hard"]}}}
+            result = flows.analyze(self.pack(PARAMS), job, output)
+            report = json.loads((output / flows.GAP_REPORT).read_text())
+        self.assertEqual((result["count"], [f["slice"] for f in report["failures"]]), (12, ["top=red", "shoes=black"]))
+
+    def test_the_vocabulary_is_required(self):
+        from khai_data_services.ops import flows
+        with tempfile.TemporaryDirectory() as folder:
+            manifest = Path(folder) / "rows.jsonl"
+            manifest.write_text(json.dumps({"sample_id": "a"}) + "\n")
+            with self.assertRaisesRegex(ValueError, "gap_options.vocab_dir"):
+                flows.analyze(self.pack(PARAMS), {"dataset": {"manifest": str(manifest), "images": folder}}, Path(folder))
+
+
+class ClientTests(unittest.TestCase):
+    def test_parse_verdicts_leaves_malformed_answers_undecided(self):
+        self.assertEqual(parse_verdicts('{"claims": [{"id": 2, "a": true, "b": "no"}]}', 2),
+                         [{"a": None, "b": None}, {"a": True, "b": None}])
+        self.assertEqual(parse_verdicts("not json", 1), [{"a": None, "b": None}])
+
+    def test_cache_is_reused_and_the_key_never_stored(self):
+        params = {**PARAMS, "api_key_env": "ASTRA_TEST_KEY"}
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder) / "verdicts.jsonl"
+            client = AstraClient(params, cache, api_key="secret-key")
+            payload = {"output_text": '{"claims": [{"id": 1, "a": true, "b": false}]}'}
+            with mock.patch.object(AstraClient, "_post", return_value=payload), mock.patch("khai_data_services.ops.methods.gap_analysis.astra_client.image_data_url", return_value="data:"):
+                first = client.verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b")
+            again = AstraClient(params, cache, api_key="secret-key").verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b")
+            self.assertEqual((first, again), ([{"a": True, "b": False}], [{"a": True, "b": False}]))
+            self.assertNotIn("secret-key", cache.read_text())
+            self.assertEqual(len(cache.read_text().splitlines()), 1)
+
+    def test_a_missing_key_fails_before_any_call(self):
+        with self.assertRaises(AstraError):
+            AstraClient({**PARAMS, "api_key_env": "ASTRA_UNSET_KEY_FOR_TEST"}).require_key()
+
+
+if __name__ == "__main__":
+    unittest.main()

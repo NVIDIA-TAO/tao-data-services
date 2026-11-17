@@ -14,6 +14,8 @@ import numpy as np
 from khai.core.cv.schema import SelectionPolicy
 from khai.core.cv.validation import atomic_json
 from khai.core.cv.vocab import Method, Module
+from khai.op import registry
+from khai_data_services.ops.methods.gap_analysis import pas_trace
 from khai_data_services.ops.components.data_enhancer import MiningRequest, RowSet
 from khai.op.components.data import read_rows, write_jsonl
 from khai_data_services.ops.components.gap_analyzer import Evidence
@@ -40,20 +42,56 @@ Flow = Callable[[ModelPack, Job, Path], dict[str, Any]]
 # The mining policy fields a ``mine`` job needs (its embedding space defaults to the model's own); they override the
 # job's mining method params (``options.methods.mining``).
 MINE_POLICY = tuple(name for name in SelectionPolicy.model_fields if name != "embedding_space")
+ASTRA_VERDICTS = "astra_verdicts.jsonl"   # the VLM verdict cache of an ``astra_attribute`` analysis (output folder)
 
-def _analysis(pack: ModelPack, job: Job) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
-    """``(rows, measurements, gap report)`` of the job's dataset."""
+
+def _astra_report(pack: ModelPack, job: Job, choice: Any, rows: list[dict[str, Any]], measurements: list[dict[str, Any]],
+                  output: Path | None) -> dict[str, Any]:
+    """The gap report of ``gap_analysis.astra_attribute``: attribute-group failures verified by a VLM.
+
+    The dataset's rows are the khai manifest rows; ``options.gap_options.vocab_dir`` names its vocabulary
+    (``attribute_vocab.json``, ``accessory_vocab.json``). Each query's ranking is the evaluator's own: the measurements'
+    ``top_ids`` / ``gt_ids`` (task scoring option ``trace_depth`` >= 1), so no file is needed. For PAS eval pairs scored
+    elsewhere, ``gap_options.trace`` may name the evaluation's ``pas_per_query.json`` instead. ``query_types`` and
+    ``seed_cache`` are optional. The task analyzer names the report (model, task profile, protocol); the VLM verdicts are
+    cached in ``output`` so a rerun is free.
+    """
+    gap_options = job.get("options", {}).get("gap_options") or {}
+    if not gap_options.get("vocab_dir"):
+        raise ValueError("gap_analysis.astra_attribute needs options.gap_options.vocab_dir")
+    rows = pas_trace.pas_rows(rows, pas_trace.Vocabulary(gap_options["vocab_dir"]))
+    if gap_options.get("trace"):
+        predictions = pas_trace.trace_predictions(rows, pas_trace.load_trace(gap_options["trace"]))
+    else:
+        predictions = pas_trace.measurement_predictions(measurements)
+    analyzer = pack.gap_analyzer
+    request = {"rows": rows, "predictions": predictions,
+               "images": job["dataset"]["images"], "query_types": gap_options.get("query_types", ()),
+               "round": gap_options.get("round", 1), "seed_cache": gap_options.get("seed_cache"),
+               "cache_path": output / ASTRA_VERDICTS if output else None,
+               "identity": {"model": analyzer.model_id, "task_profile": analyzer.pack.manifest["tasks"][0],
+                            "protocol": analyzer.task.protocol}}
+    return registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(request, None)
+
+
+def _analysis(pack: ModelPack, job: Job, output: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+    """``(rows, measurements, gap report)`` of the job's dataset. The report is the task analyzer's
+    (``gap_analysis.task_metrics``) or, when the Job names it, ``gap_analysis.astra_attribute``'s.
+    """
     rows, images = read_rows(job["dataset"]["manifest"]), job["dataset"]["images"]
     predictions = pack.evaluator.predictions(rows, images)
     measurements = pack.evaluator.measure(rows, images, predictions)
+    choice = pack.resolved.method(Module.GAP_ANALYSIS)
+    if choice.name == Method.ASTRA_ATTRIBUTE:
+        return rows, measurements, _astra_report(pack, job, choice, rows, measurements, output)
     report = pack.gap_analyzer.analyze(Evidence(rows, measurements, predictions), job.get("options", {}).get("gap_options"))
     return rows, measurements, report
 
 
 def analyze(pack: ModelPack, job: Job, output: Path) -> dict[str, Any]:
-    """Measurements, metrics and the gap report of the dataset."""
+    """Measurements, metrics and the gap report of the dataset (the report of the Job's gap-analysis method)."""
     require(job, "dataset")
-    _, measurements, report = _analysis(pack, job)
+    _, measurements, report = _analysis(pack, job, output)
     atomic_json(output / MEASUREMENTS, measurements)
     atomic_json(output / GAP_REPORT, report)
     return {"measurements": MEASUREMENTS, "report": GAP_REPORT, "metrics": pack.evaluator.metrics(measurements),
@@ -86,7 +124,7 @@ def mine(pack: ModelPack, job: Job, output: Path) -> dict[str, Any]:
             raise ValueError("Hybrid mining policy overrides must name hybrid_mining parameters")
     elif not isinstance(policy, dict) or any(key not in policy for key in MINE_POLICY):
         raise ValueError("mine requires options.policy with top_k, max_samples and similarity_threshold")
-    proxy, _, report = _analysis(pack, job)
+    proxy, _, report = _analysis(pack, job, output)
     pool = read_rows(job["pool"]["manifest"])
     selection = pack.data_enhancer.mine(MiningRequest(report, RowSet(proxy, job["dataset"]["images"]),
                                                       RowSet(pool, job["pool"]["images"]), policy, options.get("exclude", ())))
