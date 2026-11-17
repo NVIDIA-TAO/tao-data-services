@@ -1,20 +1,20 @@
 # khai-data-services
 
-The KHAI data gear: its gear (the data gear's steps and decisions for the host's workflow runner)
-and its ops (the `data` stack plug-in — gap analysis, mining, augmentation, generation,
-auto-labeling, verification and the dataset services).
+The KHAI data gear's ops: the `data` stack plug-in — gap analysis, mining, augmentation,
+generation, auto-labeling, verification and the dataset services. The data gear's steps and
+decisions (what the host's workflow runner builds) are khai's own,
+`khai.harness.cv.runner.gears.data_gear` in tao-khai.
 
-- `gear/` runs on the agent side: it may import `khai.core.cv` and the allowed `khai.harness.cv`
-  modules; never `ops`, `khai.op`, another gear package, NumPy, PyTorch, PIL, SciPy or cv2.
-- `ops/` runs in the data container: it may import `khai.core.cv` and `khai.op`; never `gear`,
+- `ops/` runs in the data container: it may import `khai.core.cv` and `khai.op`; never
   `khai.harness`, another gear package or PyTorch — the data ops are model-free.
 
-`lint-imports` keeps both contracts (see `pyproject.toml`).
+`lint-imports` keeps the contract (see `pyproject.toml`); `tests/ops/test_imports.py` keeps
+`khai.harness` out.
 
 ```bash
 make dev      # editable khai[op] from the tao-core submodule (TAO_CORE, default ../tao-core)
               # plus this project — in a fresh clone run `git submodule update --init tao-core` first
-make test     # pytest tests (gear + ops — no PyTorch)
+make test     # pytest tests (ops + ops.yaml against khai's data gear — no PyTorch)
 make lint     # lint-imports
 make wheels   # build dist/*.whl for the image (this repo, khai)
 make image    # docker build khai-data:dev from the wheels (needs Docker)

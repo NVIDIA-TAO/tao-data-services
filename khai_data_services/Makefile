@@ -1,4 +1,4 @@
-# khai-data-services: the data gear — gear rules for the host, model-free ops for the data container.
+# khai-data-services: the data gear's model-free ops for the data container (its rules are khai's).
 # tao-core is this repository's tao-core submodule (khai/tao-khai, pinned): TAO_CORE names it; its khai/
 # folder is the `khai` project.
 TAO_CORE ?= ../tao-core

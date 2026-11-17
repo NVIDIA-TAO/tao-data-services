@@ -6,8 +6,9 @@ description: Use when running or debugging the data gear (the DEFT loop that imp
 # The data gear
 
 The data gear improves the bound model with better data: it evaluates on the proxy set, finds the failures, mines
-pool samples near them, fine-tunes on everything mined so far and keeps the better checkpoint. This package holds
-the gear's rules: the step builders and the decisions. A rule decides from numbers and metadata only; every step
+pool samples near them, fine-tunes on everything mined so far and keeps the better checkpoint. The gear's rules —
+the step builders and the decisions — are khai's (tao-khai `khai/harness/cv/runner/gears/data_gear/`); this package
+holds the ops they start. A rule decides from numbers and metadata only; every step
 that touches data or a model is one Job in an operation container.
 
 ## Workflow
