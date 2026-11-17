@@ -5,19 +5,18 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "khai-data-services"
 version = "0.1.0.dev0"
-description = "KHAI data gear: its gear (steps and decisions for the host's workflow runner), and its ops (gap analysis, mining, augmentation, generation, auto-labeling, verification, dataset services)"
+description = "KHAI data gear ops: gap analysis, mining, augmentation, generation, auto-labeling, verification and the dataset services (the gear's steps and decisions are khai's, khai.harness.cv.runner.gears.data_gear)"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["khai>=0.1.0.dev0,<0.2"]
+# khai 0.1.0.dev5 holds the data gear's rules this repository no longer carries.
+dependencies = ["khai>=0.1.0.dev5,<0.2"]
 
 [project.optional-dependencies]
-gear = []
-ops = ["khai[op]>=0.1.0.dev0,<0.2"]
+ops = ["khai[op]>=0.1.0.dev5,<0.2"]
 test = ["scipy>=1.12,<2", "Pillow>=10,<13"]
-dev = ["khai-data-services[gear,ops,test]", "pytest>=8,<10", "pytest-cov>=5,<8", "import-linter>=2.1,<3"]
+dev = ["khai-data-services[ops,test]", "pytest>=8,<10", "pytest-cov>=5,<8", "import-linter>=2.1,<3"]
 
-[project.entry-points."khai.gears"]
-data_gear = "khai_data_services.gear"
+# No ``khai.gears`` entry point: the data gear's rules are built into khai.
 
 [project.entry-points."khai.stacks"]
 data = "khai_data_services.ops.plugin:PLUGIN"
@@ -39,18 +38,13 @@ markers = [
 root_packages = ["khai_data_services"]
 include_external_packages = true
 
-[[tool.importlinter.contracts]]
-name = "the data gear runs on the agent side"
-type = "forbidden"
-source_modules = ["khai_data_services.gear"]
-forbidden_modules = ["khai_data_services.ops", "khai_pytorch", "khai_deploy", "khai_automl",
-                     "numpy", "torch", "PIL", "scipy", "cv2"]
-
+# ``khai.harness`` (where the data gear's rules live) cannot be named here: it is a subpackage of
+# the external ``khai`` distribution — tests/ops/test_imports.py covers that boundary by AST.
 [[tool.importlinter.contracts]]
 name = "the data ops run in the operation container"
 type = "forbidden"
 source_modules = ["khai_data_services.ops"]
-forbidden_modules = ["khai_data_services.gear", "khai_pytorch", "khai_deploy",
+forbidden_modules = ["khai_pytorch", "khai_deploy",
                      "torch", "pytorch_lightning", "transformers", "onnx", "tensorrt"]
 
 [tool.ruff.lint]

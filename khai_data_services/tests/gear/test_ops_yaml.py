@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 """ops.yaml's entries check out against the code: the schema, the component ids the catalog and
-JOB_COMPONENTS know, the operation each component runs as, the request keys the builders send, and —
-when khai.op is importable — the describe tables."""
+JOB_COMPONENTS know, the operation each component runs as, the request keys the builders send (the
+data gear's builders are khai's, ``khai.harness.cv.runner.gears.data_gear``), and — when khai.op is
+importable — the describe tables."""
 import ast
 import importlib.util
 import unittest
@@ -11,12 +12,13 @@ from pathlib import Path
 import pytest
 import yaml
 
-import khai_data_services.gear as gear
 from khai.core.cv.vocab import ComponentId, Operation
 from khai.harness.cv.runner.compose import JOB_COMPONENTS
+from khai.harness.cv.runner.gears import data_gear as gear
 from khai.op.container import describe
 
-OPS = yaml.safe_load((Path(gear.__file__).parents[1] / "skills" / "khai-data-gear" / "references" / "ops.yaml").read_text())["ops"]
+PACKAGE = Path(__file__).resolve().parents[2]  # khai_data_services/
+OPS = yaml.safe_load((PACKAGE / "skills" / "khai-data-gear" / "references" / "ops.yaml").read_text())["ops"]
 PATTERNS = ("analyze.<model>.<task>", "mine.<model>")
 
 
