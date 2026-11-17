@@ -16,7 +16,10 @@ ops:
     components: ["analyze.<model>.<task>"]   # the bound model's analyzer
     inputs: [analysis_request]               # the request the common predict step produced, sent whole
     outputs: [report]                        # the whole result is the gap report
-    methods: [astra_attribute, task_metrics]   # astra_attribute: attribute groups verified by a VLM (flows.analyze); task_metrics: a registered skeleton, the analyzer component does the work today
+    methods: [astra_attribute, task_metrics]   # the analyzer component runs the Job's method. astra_attribute: PAS attribute groups
+                                               # verified by a VLM, from the measurements' ranking (trace_depth >= 1) and the proxy
+                                               # images staged with the request (context.snapshot); also flows.analyze. task_metrics:
+                                               # the task's own gap analyzer (its registered method class is a skeleton)
   - name: check_embeddings
     summary: Before any Job, check every query and pool sample has an embedding in the policy's space.
     stack: data

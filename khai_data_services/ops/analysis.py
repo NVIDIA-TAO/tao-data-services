@@ -2,26 +2,38 @@
 # SPDX-License-Identifier: Apache-2.0
 """Gap analysis as a Job component (``TaskAnalyzer``).
 
-The ``analyze`` step runs this component: it applies the task's own GapAnalyzer (``khai_data_services.ops.tasks.<task>``,
-resolved through ``Task.gap_analyzer``) to
-the saved per-sample measurements of a ``predict`` step, so no model is loaded, and returns the failure report that
-routing and mining consume (component contract ``analyzer``; the task-level part is the GapReport). The task owns
-what a failure is; this module only runs it, checks identities and records provenance.
+The ``analyze`` step runs this component on the saved per-sample measurements of a ``predict`` step, so no model is
+loaded, and returns the failure report that routing and mining consume (component contract ``analyzer``; the
+task-level part is the GapReport). The Job's gap-analysis method chooses how failures are found:
+
+- ``task_metrics``: the task's own GapAnalyzer (``khai_data_services.ops.tasks.<task>``, resolved through
+  ``Task.gap_analyzer``); the task owns what a failure is.
+- ``astra_attribute``: the attribute groups PAS queries fail on, ranked by impact and verified by a VLM (Astra). Each
+  query's ranking is its measurement's ``top_ids`` / ``gt_ids`` (the task scoring option ``trace_depth`` >= 1 when the
+  model predicted); the attribute labels come from the model's ``gap_options.vocab_dir``; the VLM is shown the proxy
+  images of the snapshot the request's context names (``AnalysisContext.snapshot``), staged with the Job.
+
+This module only runs the method, checks identities and records provenance.
 """
 from copy import deepcopy
 import hashlib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 
 from khai.op.documents import SCHEMA_VERSION
 from khai.core.cv.validation import digest
+from khai.op import registry
 from khai.op.loader import validate
 from khai.core.cv.schema import kind_schemas
+from khai.core.cv.schema.packs import IMAGES_DIR
 from khai.core.cv.schema.reports import ANALYSIS_LIMITATIONS, RANKING_POLICY_ID
-from khai.core.cv.vocab import ComponentKind
+from khai.core.cv.vocab import ComponentKind, Method, Module
 from khai.op import tasks
 from khai_data_services.ops.components.gap_analyzer import Evidence
+from khai_data_services.ops.methods.gap_analysis import pas_trace
 PACKAGE = Path(__file__).resolve().parent
+ASTRA_RANKING_POLICY_ID = "astra-attribute.v1"
+ASTRA_VERDICTS = "astra_verdicts.jsonl"   # the VLM verdict cache of one analysis, in the Job's workspace
 
 
 def implementation_digest():
@@ -32,16 +44,60 @@ def implementation_digest():
                    for p in sorted(PACKAGE.rglob("*.py")) if "__pycache__" not in p.parts})
 
 
+def snapshot_images(context, snapshot, file_names, folder):
+    """``folder`` holding a link to each staged image of the ``snapshot`` bundle named in ``file_names`` (at its path
+    under the bundle's images folder), verified by the Job's artifacts. Raises ValueError for a name that escapes the
+    folder or that the snapshot lacks.
+    """
+    files = context.artifacts.read_json(snapshot)["files"]
+    for name in sorted(set(file_names)):
+        relative = PurePosixPath(name)
+        if not name or relative.is_absolute() or ".." in relative.parts or str(relative) != name:
+            raise ValueError(f"Image path {name!r} must be a canonical path inside the snapshot's images")
+        image = files.get(f"{IMAGES_DIR}/{name}")
+        if image is None:
+            raise ValueError(f"The proxy snapshot has no image {name}")
+        target = Path(folder) / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.symlink_to(context.artifacts.path(image))
+    return Path(folder)
+
+
+def astra_report(request, context, task, model_id, rows, measurements, choice):
+    """The gap report of ``gap_analysis.astra_attribute`` (``choice``) on the request's records (see the module docstring).
+    Raises ValueError when the model's ``gap_options`` name no ``vocab_dir``, the measurements carry no ranking, or the
+    VLM is to verify while the context names no proxy snapshot.
+    """
+    gap_options = request.get("options") or {}
+    if not gap_options.get("vocab_dir"):
+        raise ValueError("gap_analysis.astra_attribute needs the model's gap_options.vocab_dir (the dataset's "
+                         "attribute_vocab.json and accessory_vocab.json)")
+    pas = pas_trace.pas_rows(rows, pas_trace.Vocabulary(gap_options["vocab_dir"]))
+    predictions = pas_trace.measurement_predictions(measurements)
+    folder = context.workspace / IMAGES_DIR
+    if choice.params["verify"]:
+        snapshot = request["context"].get("snapshot")
+        if snapshot is None:
+            raise ValueError("gap_analysis.astra_attribute shows the VLM the proxy images, but the analysis context names "
+                             "no snapshot: predict with a model image that sends it, or set verify to false")
+        snapshot_images(context, snapshot, [row["file_name"] for row in pas if row["attributes"]], folder)
+    astra = {"rows": pas, "predictions": predictions, "images": str(folder),
+             "query_types": gap_options.get("query_types", ()), "round": gap_options.get("round", 1),
+             "seed_cache": gap_options.get("seed_cache"), "cache_path": context.workspace / ASTRA_VERDICTS,
+             "identity": {"model": model_id, "task_profile": task.id, "protocol": task.protocol}}
+    return registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(astra, None)
+
+
 class TaskAnalyzer:
-    """Analyzer component backed by the task's GapAnalyzer; ``analyzers.analyzer`` builds one per model, setting
-    ``descriptor`` and ``model_id``.
+    """Analyzer component backed by the Job's gap-analysis method: the task's GapAnalyzer, or Astra;
+    ``analyzers.analyzer`` builds one per model, setting ``descriptor`` and ``model_id``.
     """
 
     descriptor = None
     model_id = None
 
     def invoke_with_context(self, request, context):
-        """The failure report of ``request``'s records; the ranking params are the Job's (``context.resolved``).
+        """The failure report of ``request``'s records; the method and its params are the Job's (``context.resolved``).
 
         The request and the report are validated against the ``analyzer`` component contract; raises ValueError when
         the request's context is missing or names another protocol, or its records are not keyed by the task's sample
@@ -56,20 +112,25 @@ class TaskAnalyzer:
         measurements = [record["measurement"] for record in request["records"]]
         if [record["sample_id"] for record in request["records"]] != [task.sample_id(row) for row in rows]:
             raise ValueError("Analysis records must be keyed by the task's sample identity")
-        # The analyzer needs only the pack's identity, options and the Job's decision values; no model is loaded.
-        pack = SimpleNamespace(manifest={"id": self.model_id, "tasks": [task.id]}, config={}, model=None,
-                               resolved=context.resolved)
-        analyzer = task.gap_analyzer(pack)
-        if "minimum_support" in request:
-            analyzer.minimum_support = request["minimum_support"]
-        report = analyzer.analyze(Evidence(rows, measurements), request.get("options"))
+        choice = context.resolved.method(Module.GAP_ANALYSIS)
+        if choice.name == Method.ASTRA_ATTRIBUTE:
+            report = astra_report(request, context, task, self.model_id, rows, measurements, choice)
+            policy = {"id": ASTRA_RANKING_POLICY_ID, "minimum_support": choice.params["minimum_support"]}
+        else:
+            # The analyzer needs only the pack's identity, options and the Job's decision values; no model is loaded.
+            pack = SimpleNamespace(manifest={"id": self.model_id, "tasks": [task.id]}, config={}, model=None,
+                                   resolved=context.resolved)
+            analyzer = task.gap_analyzer(pack)
+            if "minimum_support" in request:
+                analyzer.minimum_support = request["minimum_support"]
+            report = analyzer.analyze(Evidence(rows, measurements), request.get("options"))
+            policy = {"id": RANKING_POLICY_ID, "minimum_support": report["minimum_support"]}
         failures = [{k: failure[k] for k in ("id", "kind", "slice", "support", "affected_count", "affected_fraction",
                                              "priority_score", "sample_ids", "rank")} for failure in report["failures"]]
         result = {"schema_version": SCHEMA_VERSION, "task_profile": task.id, "sample_count": report["sample_count"],
                   "context": deepcopy(request["context"]), "failures": failures, "hypotheses": [],
                   "gap_report": {k: v for k, v in report.items() if k not in {"samples", "failures"}},
-                  "ranking_policy": {"id": RANKING_POLICY_ID, "minimum_support": report["minimum_support"],
-                                     "description": report["ranking_policy"]},
+                  "ranking_policy": {**policy, "description": report["ranking_policy"]},
                   "limitations": [*ANALYSIS_LIMITATIONS, *report["limitations"]],
                   "provenance": {"component_id": self.descriptor.id, "component_version": self.descriptor.version,
                                  "analyzer": report["analyzer"], "analyzer_version": report["analyzer_version"],
