@@ -200,7 +200,8 @@ class PasTraceTests(unittest.TestCase):
 class FlowTests(unittest.TestCase):
     def pack(self, params):
         from types import SimpleNamespace
-        analyzer = SimpleNamespace(model_id="m", pack=SimpleNamespace(manifest={"tasks": ["embedding.retrieval.v1"]}), task=SimpleNamespace(protocol="p"))
+        analyzer = SimpleNamespace(model_id="m", pack=SimpleNamespace(manifest={"tasks": ["embedding.retrieval.v1"]}), task=SimpleNamespace(protocol="p"),
+                                   options=lambda overrides=None: dict(overrides or {}))
         choice = SimpleNamespace(name=Method.ASTRA_ATTRIBUTE, params=params)
         return SimpleNamespace(gap_analyzer=analyzer, resolved=SimpleNamespace(method=lambda module: choice),
                                evaluator=SimpleNamespace(predictions=lambda r, i: [None] * len(r), measure=lambda r, i, p: [{}] * len(r),

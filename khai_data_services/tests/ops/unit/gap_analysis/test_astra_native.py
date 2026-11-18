@@ -47,10 +47,12 @@ def khai_rows():
     return rows
 
 
-def pack(depth):
-    """A pack whose evaluator predicts the rows' stored vectors and scores them with khai's real retrieval task."""
+def pack(depth, configured=None):
+    """A pack whose evaluator predicts the rows' stored vectors and scores them with khai's real retrieval task; its
+    analyzer's options are the binding configuration's ``gap_options`` (``configured``), then the Job's."""
     options = RETRIEVAL.options({"trace_depth": depth})
-    analyzer = SimpleNamespace(model_id="m", pack=SimpleNamespace(manifest={"tasks": ["embedding.retrieval.v1"]}), task=SimpleNamespace(protocol="p"))
+    analyzer = SimpleNamespace(model_id="m", pack=SimpleNamespace(manifest={"tasks": ["embedding.retrieval.v1"]}), task=SimpleNamespace(protocol="p"),
+                               options=lambda overrides=None: {**(configured or {}), **(overrides or {})})
     choice = SimpleNamespace(name=Method.ASTRA_ATTRIBUTE, params=PARAMS)
     evaluator = SimpleNamespace(
         predictions=lambda rows, images: [{"embedding": np.asarray(r["embedding"], dtype=np.float32)} for r in rows],
@@ -112,6 +114,16 @@ class NativeFlowTests(unittest.TestCase):
     def test_without_a_ranking_in_the_measurements_the_flow_stops_and_says_which_option(self):
         with self.assertRaisesRegex(ValueError, "trace_depth"):
             self.analyze(0)
+
+    def test_the_binding_configuration_can_name_the_vocabulary(self):
+        """A ``mine`` Job carries no gap options of its own: the vocabulary comes from the binding's ``gap_options``."""
+        with tempfile.TemporaryDirectory() as folder:
+            manifest, output = Path(folder) / "rows.jsonl", Path(folder) / "out"
+            write_jsonl(manifest, khai_rows())
+            output.mkdir()
+            configured = {"vocab_dir": str(vocabulary(folder)), "query_types": ["hard"]}
+            result = flows.analyze(pack(10, configured), {"dataset": {"manifest": str(manifest), "images": folder}}, output)
+        self.assertEqual(result["count"], 12)
 
     def test_the_vocabulary_is_still_required(self):
         with tempfile.TemporaryDirectory() as folder:
