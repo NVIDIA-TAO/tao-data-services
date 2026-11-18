@@ -11,7 +11,7 @@ from khai.op import tasks
 from khai.op.datasets import DatasetKind
 from khai.op.jobs import JobArtifacts, JobContext
 from khai_data_services.ops.analyzers import analyzer
-from khai_data_services.ops.methods.gap_analysis import astra_attribute
+from khai_data_services.ops.methods.gap_analysis.astra import astra_attribute
 from khai_data_services.ops.services import snapshot_dataset
 from support import referring_request, resolved
 

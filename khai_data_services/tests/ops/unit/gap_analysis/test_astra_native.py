@@ -16,7 +16,7 @@ from khai.op.context import ScoringContext
 from khai.op.components.data import write_jsonl
 
 from khai_data_services.ops import flows
-from khai_data_services.ops.methods.gap_analysis import pas_trace
+from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
 
 PARAMS = {**defaults.method_params("gap_analysis", "astra_attribute"), "minimum_support": 2, "verify": False}
 RETRIEVAL = tasks.get("embedding.retrieval.v1")

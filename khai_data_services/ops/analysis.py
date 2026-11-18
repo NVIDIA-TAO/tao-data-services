@@ -8,6 +8,8 @@ task-level part is the GapReport). The Job's gap-analysis method chooses how fai
 
 - ``task_metrics``: the task's own GapAnalyzer (``khai_data_services.ops.tasks.<task>``, resolved through
   ``Task.gap_analyzer``); the task owns what a failure is.
+- ``task_metrics`` when the measurements carry a ranking and the rows a caption: the keyword attribute groups ``(dataset, query_type, attribute)`` ranked by
+  the real metric of each query's own ranking (task scoring option ``trace_depth`` >= 1); no model, no VLM. Otherwise it is the task's own GapAnalyzer.
 - ``astra_attribute``: the attribute groups PAS queries fail on, ranked by impact and verified by a VLM (Astra). Each
   query's ranking is its measurement's ``top_ids`` / ``gt_ids`` (the task scoring option ``trace_depth`` >= 1 when the
   model predicted); the attribute labels come from the model's ``gap_options.vocab_dir``; the VLM is shown the proxy
@@ -30,9 +32,11 @@ from khai.core.cv.schema.reports import ANALYSIS_LIMITATIONS, RANKING_POLICY_ID
 from khai.core.cv.vocab import ComponentKind, Method, Module
 from khai.op import tasks
 from khai_data_services.ops.components.gap_analyzer import Evidence
-from khai_data_services.ops.methods.gap_analysis import pas_trace
+from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
+from khai_data_services.ops.methods.gap_analysis.deterministic import groups as deterministic_groups
 PACKAGE = Path(__file__).resolve().parent
 ASTRA_RANKING_POLICY_ID = "astra-attribute.v1"
+DETERMINISTIC_RANKING_POLICY_ID = "task-metrics.rank1-groups.v1"
 ASTRA_VERDICTS = "astra_verdicts.jsonl"   # the VLM verdict cache of one analysis, in the Job's workspace
 
 
@@ -61,6 +65,17 @@ def snapshot_images(context, snapshot, file_names, folder):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.symlink_to(context.artifacts.path(image))
     return Path(folder)
+
+
+def deterministic_report(request, task, model_id, measurements, rows, choice):
+    """The gap report of ``gap_analysis.task_metrics`` run deterministically: weak keyword attribute groups ranked by the
+    real per-query metric of the measurements' ranking. Raises ValueError when the measurements carry no ranking.
+    """
+    gap_options = request.get("options") or {}
+    deterministic = {"rows": rows, "predictions": deterministic_groups.measurement_predictions(measurements),
+                     "query_types": gap_options.get("query_types", ()),
+                     "identity": {"model": model_id, "task_profile": task.id, "protocol": task.protocol}}
+    return registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(deterministic, None)
 
 
 def astra_report(request, context, task, model_id, rows, measurements, choice):
@@ -116,6 +131,9 @@ class TaskAnalyzer:
         if choice.name == Method.ASTRA_ATTRIBUTE:
             report = astra_report(request, context, task, self.model_id, rows, measurements, choice)
             policy = {"id": ASTRA_RANKING_POLICY_ID, "minimum_support": choice.params["minimum_support"]}
+        elif choice.name == Method.TASK_METRICS and deterministic_groups.applies(rows, measurements):
+            report = deterministic_report(request, task, self.model_id, measurements, rows, choice)
+            policy = {"id": DETERMINISTIC_RANKING_POLICY_ID, "minimum_support": report["minimum_support"]}
         else:
             # The analyzer needs only the pack's identity, options and the Job's decision values; no model is loaded.
             pack = SimpleNamespace(manifest={"id": self.model_id, "tasks": [task.id]}, config={}, model=None,
