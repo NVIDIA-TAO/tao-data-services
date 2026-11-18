@@ -56,7 +56,7 @@ def _astra_report(pack: ModelPack, job: Job, choice: Any, rows: list[dict[str, A
     ``seed_cache`` are optional. The task analyzer names the report (model, task profile, protocol); the VLM verdicts are
     cached in ``output`` so a rerun is free.
     """
-    gap_options = job.get("options", {}).get("gap_options") or {}
+    gap_options = pack.gap_analyzer.options(job.get("options", {}).get("gap_options"))   # the binding's, then the Job's
     if not gap_options.get("vocab_dir"):
         raise ValueError("gap_analysis.astra_attribute needs options.gap_options.vocab_dir")
     rows = pas_trace.pas_rows(rows, pas_trace.Vocabulary(gap_options["vocab_dir"]))
