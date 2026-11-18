@@ -29,7 +29,7 @@ from khai.core.cv.validation import content_id
 from khai.core.cv.vocab import COMPONENT_VERSION, IdPrefix, Method
 from khai.op.documents import SCHEMA_VERSION
 from khai.op.registry import register
-from khai_data_services.ops.methods.gap_analysis.astra_client import AstraClient, AstraError
+from khai_data_services.ops.methods.gap_analysis.astra.astra_client import AstraClient, AstraError
 from khai_data_services.ops.methods.gap_analysis.base import GapAnalysisMethod
 
 Group = tuple[str, str]                     # (attribute name, value)

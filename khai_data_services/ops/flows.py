@@ -15,7 +15,8 @@ from khai.core.cv.schema import SelectionPolicy
 from khai.core.cv.validation import atomic_json
 from khai.core.cv.vocab import Method, Module
 from khai.op import registry
-from khai_data_services.ops.methods.gap_analysis import pas_trace
+from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
+from khai_data_services.ops.methods.gap_analysis.deterministic import groups as deterministic_groups
 from khai_data_services.ops.components.data_enhancer import MiningRequest, RowSet
 from khai.op.components.data import read_rows, write_jsonl
 from khai_data_services.ops.components.gap_analyzer import Evidence
@@ -74,9 +75,25 @@ def _astra_report(pack: ModelPack, job: Job, choice: Any, rows: list[dict[str, A
     return registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(request, None)
 
 
+def _deterministic_report(pack: ModelPack, choice: Any, rows: list[dict[str, Any]], measurements: list[dict[str, Any]],
+                          gap_options: Mapping[str, Any]) -> dict[str, Any]:
+    """The gap report of ``gap_analysis.task_metrics`` run deterministically (when the measurements carry a ranking and the rows a caption): weak keyword
+    attribute groups ranked by the real per-query metric of the measurements' own ranking (task scoring option
+    ``trace_depth`` >= 1). ``query_types`` is optional.
+    """
+    analyzer = pack.gap_analyzer
+    request = {"rows": rows, "predictions": deterministic_groups.measurement_predictions(measurements),
+               "query_types": gap_options.get("query_types", ()),
+               "identity": {"model": analyzer.model_id, "task_profile": analyzer.pack.manifest["tasks"][0],
+                            "protocol": analyzer.task.protocol}}
+    return registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(request, None)
+
+
 def _analysis(pack: ModelPack, job: Job, output: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     """``(rows, measurements, gap report)`` of the job's dataset. The report is the task analyzer's
-    (``gap_analysis.task_metrics``) or, when the Job names it, ``gap_analysis.astra_attribute``'s.
+    (``gap_analysis.task_metrics``: the deterministic attribute-group method when the measurements carry a ranking and
+    the rows a caption, else the task's own analyzer) or, when the Job
+    names it, ``gap_analysis.astra_attribute``'s.
     """
     rows, images = read_rows(job["dataset"]["manifest"]), job["dataset"]["images"]
     predictions = pack.evaluator.predictions(rows, images)
@@ -84,7 +101,10 @@ def _analysis(pack: ModelPack, job: Job, output: Path | None = None) -> tuple[li
     choice = pack.resolved.method(Module.GAP_ANALYSIS)
     if choice.name == Method.ASTRA_ATTRIBUTE:
         return rows, measurements, _astra_report(pack, job, choice, rows, measurements, output)
-    report = pack.gap_analyzer.analyze(Evidence(rows, measurements, predictions), job.get("options", {}).get("gap_options"))
+    gap_options = job.get("options", {}).get("gap_options")
+    if choice.name == Method.TASK_METRICS and deterministic_groups.applies(rows, measurements):
+        return rows, measurements, _deterministic_report(pack, choice, rows, measurements, pack.gap_analyzer.options(gap_options))
+    report = pack.gap_analyzer.analyze(Evidence(rows, measurements, predictions), gap_options)
     return rows, measurements, report
 
 

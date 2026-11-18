@@ -19,7 +19,9 @@ ops:
     methods: [astra_attribute, task_metrics]   # the analyzer component runs the Job's method. astra_attribute: PAS attribute groups
                                                # verified by a VLM, from the measurements' ranking (trace_depth >= 1) and the proxy
                                                # images staged with the request (context.snapshot); also flows.analyze. task_metrics:
-                                               # the task's own gap analyzer (its registered method class is a skeleton)
+                                               # the keyword
+                                               # attribute groups (dataset, query_type, attribute) ranked by each query's own
+                                               # Rank-1 from the measurements' ranking (trace_depth >= 1), no VLM (needs a ranking and captions, else the task's own gap analyzer)
   - name: check_embeddings
     summary: Before any Job, check every query and pool sample has an embedding in the policy's space.
     stack: data

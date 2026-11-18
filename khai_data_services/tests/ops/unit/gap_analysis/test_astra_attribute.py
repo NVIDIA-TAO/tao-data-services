@@ -10,9 +10,9 @@ from unittest import mock
 from khai.core.cv import defaults
 from khai.core.cv.vocab import Method, Module
 from khai.op import registry
-from khai_data_services.ops.methods.gap_analysis import astra_attribute as astra
-from khai_data_services.ops.methods.gap_analysis import pas_trace
-from khai_data_services.ops.methods.gap_analysis.astra_client import AstraClient, AstraError, parse_verdicts
+from khai_data_services.ops.methods.gap_analysis.astra import astra_attribute as astra
+from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
+from khai_data_services.ops.methods.gap_analysis.astra.astra_client import AstraClient, AstraError, parse_verdicts
 
 PARAMS = {**defaults.method_params("gap_analysis", "astra_attribute"), "minimum_support": 2, "verify": False}
 
@@ -241,7 +241,7 @@ class ClientTests(unittest.TestCase):
             cache = Path(folder) / "verdicts.jsonl"
             client = AstraClient(params, cache, api_key="secret-key")
             payload = {"output_text": '{"claims": [{"id": 1, "a": true, "b": false}]}'}
-            with mock.patch.object(AstraClient, "_post", return_value=payload), mock.patch("khai_data_services.ops.methods.gap_analysis.astra_client.image_data_url", return_value="data:"):
+            with mock.patch.object(AstraClient, "_post", return_value=payload), mock.patch("khai_data_services.ops.methods.gap_analysis.astra.astra_client.image_data_url", return_value="data:"):
                 first = client.verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b")
             again = AstraClient(params, cache, api_key="secret-key").verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b")
             self.assertEqual((first, again), ([{"a": True, "b": False}], [{"a": True, "b": False}]))
