@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """gap_analysis.task_metrics (deterministic): keyword groups, per-query metrics, group ranking, selection, report shape."""
 import unittest
+from unittest import mock
 
+from khai.core.cv import defaults
 from khai_data_services.ops.methods.gap_analysis.deterministic import groups, keywords
 from khai_data_services.ops.methods.gap_analysis.deterministic.task_metrics import TaskMetrics
 
@@ -114,11 +116,19 @@ class GroupTests(unittest.TestCase):
                          [None, {"top": ["a"], "gt": ["a"]}])
 
 
+# A Job's gap_analysis.task_metrics params are those of the core schema (minimum_support, hardness_threshold), which has
+# no field for the deterministic knobs: the registry refuses them as params, and the method takes them from
+# groups.DEFAULTS. So the method tests build it with the Job's default params and set the knobs there.
+JOB_PARAMS = defaults.method_params("gap_analysis", "task_metrics")
+KNOBS = {"min_num_queries": 5, "weak_attribute_topk": 2}
+
+
 class MethodTests(unittest.TestCase):
-    def report(self, **params):
+    def report(self, **knobs):
         rows, predictions = corpus()
-        method = TaskMetrics({"min_num_queries": 5, "weak_attribute_topk": 2, **params})
-        return method.run({"rows": rows, "predictions": predictions, "identity": {"model": "m", "task_profile": "t", "protocol": "p"}}, None)
+        with mock.patch.dict(groups.DEFAULTS, {**KNOBS, **knobs}):
+            method = TaskMetrics(JOB_PARAMS)
+            return method.run({"rows": rows, "predictions": predictions, "identity": {"model": "m", "task_profile": "t", "protocol": "p"}}, None)
 
     def test_report_shape_and_ranking(self):
         report = self.report()
@@ -132,9 +142,9 @@ class MethodTests(unittest.TestCase):
         self.assertEqual(report["summary"]["weak_groups"][0]["label"], "CUHK / hard / Shoe terms")
 
     def test_unknown_metric_and_no_group_are_refused(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "metric_name must be one of"):
             self.report(metric_name="Recall")
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "No attribute group has min_num_queries queries"):
             self.report(min_num_queries=1000)
 
 
