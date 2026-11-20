@@ -1,18 +1,30 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 """gap_analysis.astra_attribute: failures from attribute metadata, VLM confirmation, ranking, report shape."""
+import email.message
+import email.utils
+import io
 import json
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
 from khai.core.cv import defaults
 from khai.core.cv.vocab import Method, Module
+from khai.core.errors import ProviderError
 from khai.op import registry
 from khai_data_services.ops.methods.gap_analysis.astra import astra_attribute as astra
 from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
-from khai_data_services.ops.methods.gap_analysis.astra.astra_client import AstraClient, AstraError, parse_verdicts
+from khai_data_services.ops.methods.gap_analysis.astra import astra_client
+from khai_data_services.ops.methods.gap_analysis.astra.astra_client import (
+    AstraClient,
+    AstraError,
+    AstraRateLimited,
+    parse_verdicts,
+    retry_after_seconds,
+)
 
 PARAMS = {**defaults.method_params("gap_analysis", "astra_attribute"), "minimum_support": 2, "verify": False}
 
@@ -39,6 +51,16 @@ def dataset():
                      "attributes": {"hat": "yes"}, "requested": {"hat": "yes"}})
         predictions.append({"top": ["hat"], "gt": ["hat"]})
     return rows, predictions
+
+
+ANSWER = {"output_text": '{"claims": [{"id": 1, "a": true, "b": false}]}'}
+
+
+def http_error(status, headers=None):
+    message = email.message.Message()
+    for name, value in (headers or {}).items():
+        message[name] = value
+    return urllib.error.HTTPError("https://vlm.example/v1/responses", status, "error", message, io.BytesIO(b'{"error": "slow down"}'))
 
 
 class FakeClient:
@@ -142,6 +164,22 @@ class MethodTests(unittest.TestCase):
     def test_no_predictions_raise(self):
         with self.assertRaises(ValueError):
             self.run_method(PARAMS, predictions=[None] * 20)
+
+    def test_a_vlm_endpoint_still_rate_limiting_fails_the_job_with_a_retryable_code(self):
+        class RateLimitedClient(FakeClient):
+            def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id):
+                FakeClient.calls_made += 1
+                if FakeClient.calls_made > 1:
+                    raise AstraRateLimited("Astra VLM calls are still rate-limited (HTTP 429) after 5 retries", 5, 30.0)
+                return super().verify(caption, claims, reference_image, retrieved_image, reference_id, retrieved_id)
+
+        with mock.patch.object(astra, "AstraClient", RateLimitedClient), self.assertLogs(astra.LOG, "ERROR") as logs, \
+                self.assertRaises(ProviderError) as caught:
+            self.run_method({**PARAMS, "verify": True, "workers": 1})
+        error = caught.exception
+        self.assertEqual((error.code, error.info.retryable), ("vlm_rate_limited", True))
+        self.assertEqual(dict(error.detail), {"model": PARAMS["model"], "retries": 5, "retry_after_seconds": 30.0})
+        self.assertIn("still rate-limits the gap analysis", logs.output[0])
 
 
 def pas_dataset(folder):
@@ -247,6 +285,60 @@ class ClientTests(unittest.TestCase):
             self.assertEqual((first, again), ([{"a": True, "b": False}], [{"a": True, "b": False}]))
             self.assertNotIn("secret-key", cache.read_text())
             self.assertEqual(len(cache.read_text().splitlines()), 1)
+
+    def _client_calls(self, *outcomes):
+        """verify() over a ``_post`` that raises or returns ``outcomes`` in order; the waits it slept and its logs."""
+        replies, sleeps = list(outcomes), []
+
+        def post(_, body):
+            reply = replies.pop(0)
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+
+        client = AstraClient({**PARAMS, "api_key_env": "ASTRA_TEST_KEY"}, api_key="secret-key")
+        with mock.patch.object(AstraClient, "_post", post), mock.patch.object(astra_client, "image_data_url", return_value="data:"), \
+                mock.patch.object(astra_client.time, "sleep", sleeps.append), mock.patch.object(astra_client.random, "random", return_value=0.0), \
+                self.assertLogs(astra_client.LOG, "WARNING") as logs:
+            try:
+                result = client.verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b")
+            except AstraError as error:
+                result = error
+        return result, sleeps, logs.output
+
+    def test_a_rate_limited_call_waits_the_endpoints_retry_after_then_succeeds(self):
+        verdicts, sleeps, logs = self._client_calls(http_error(429, {"Retry-After": "7"}), ANSWER)
+        self.assertEqual((verdicts, sleeps), ([{"a": True, "b": False}], [7.0]))
+        self.assertIn("got HTTP 429: retry 1 of 5 in 7.0 s (Retry-After)", logs[0])
+
+    def test_without_a_retry_after_the_wait_doubles(self):
+        verdicts, sleeps, _ = self._client_calls(http_error(503), http_error(429), http_error(502), ANSWER)
+        self.assertEqual((verdicts, sleeps), ([{"a": True, "b": False}], [1.0, 2.0, 4.0]))
+
+    def test_a_call_still_rate_limited_after_five_retries_raises_rate_limited(self):
+        error, sleeps, logs = self._client_calls(*(http_error(429) for _ in range(6)))
+        self.assertIsInstance(error, AstraRateLimited)
+        self.assertEqual((error.retries, error.retry_after, sleeps), (5, None, [1.0, 2.0, 4.0, 8.0, 16.0]))
+        self.assertIn("still failed with HTTP 429 after 5 retries: giving up", logs[-1])
+
+    def test_a_retry_after_longer_than_ten_minutes_ends_the_retries_at_once(self):
+        error, sleeps, _ = self._client_calls(http_error(429, {"Retry-After": "3600"}))
+        self.assertIsInstance(error, AstraRateLimited)
+        self.assertEqual((error.retries, error.retry_after, sleeps), (0, 3600.0, []))
+
+    def test_other_failures_end_with_an_astra_error_not_a_rate_limit(self):
+        error, sleeps, _ = self._client_calls(http_error(400))
+        self.assertEqual((type(error), sleeps), (AstraError, []))
+        error, sleeps, _ = self._client_calls(*(http_error(500) for _ in range(6)))
+        self.assertEqual((type(error), len(sleeps)), (AstraError, 5))
+
+    def test_retry_after_is_seconds_or_an_http_date(self):
+        now = 1_800_000_000.0
+        self.assertEqual(retry_after_seconds("12", now), 12.0)
+        self.assertEqual(retry_after_seconds(email.utils.formatdate(now + 30, usegmt=True), now), 30.0)
+        self.assertEqual(retry_after_seconds(email.utils.formatdate(now - 30, usegmt=True), now), 0.0)
+        for value in (None, "-1", "soon", "90000"):
+            self.assertIsNone(retry_after_seconds(value, now))
 
     def test_a_missing_key_fails_before_any_call(self):
         with self.assertRaises(AstraError):

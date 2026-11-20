@@ -17,6 +17,7 @@ Request (``run``): ``rows`` and per-row ``predictions`` (``{"top": [image ids], 
 optionally ``dataset``, ``requested`` (``{attribute: value | [values]}`` the caption asks for; a missing value is a
 wildcard) and ``attributes`` (the same shape: what the row's image shows). Every decision value is a Job param.
 """
+import logging
 import os
 import random
 from collections import Counter, defaultdict
@@ -27,11 +28,22 @@ from typing import Any
 from khai.core.cv.schema.reports import GAP_REPORT_KIND
 from khai.core.cv.validation import content_id
 from khai.core.cv.vocab import COMPONENT_VERSION, IdPrefix, Method
+from khai.core.errors import ProviderError
 from khai.op.documents import SCHEMA_VERSION
 from khai.op.registry import register
-from khai_data_services.ops.methods.gap_analysis.astra.astra_client import AstraClient, AstraError
+
+from khai_data_services.ops.methods.gap_analysis.astra.astra_client import (
+    AstraClient,
+    AstraError,
+    AstraRateLimited,
+)
 from khai_data_services.ops.methods.gap_analysis.base import GapAnalysisMethod
 
+# The Job's error code when the VLM endpoint still rate-limits the analysis after its retries: the gateway fails the plan
+# and resumes it later (tao-core's ``khai.core.cv.vocab.ErrorCode.VLM_RATE_LIMITED``, spelled out while the pinned
+# tao-core predates it).
+VLM_RATE_LIMITED = "vlm_rate_limited"
+LOG = logging.getLogger(__name__)
 Group = tuple[str, str]                     # (attribute name, value)
 QueryKey = tuple[str, str, str]             # (dataset, query type, caption)
 FAILURE_KIND = "attribute.violation"
@@ -138,7 +150,8 @@ def plan_calls(records: Sequence[Mapping[str, Any]], candidates: Sequence[Group]
 def run_verification(client: AstraClient, planned: Sequence[Mapping[str, Any]], images: Mapping[str, Mapping[str, Any]],
                      image_dir: str, workers: int) -> dict[Group, dict[str, int]]:
     """Ask the VLM about each planned query; ``{group: {"decided", "confirmed"}}``. The first call runs alone, so an
-    authentication, model or vision problem surfaces before the fan-out; too many failed calls abort the analysis.
+    authentication, model or vision problem surfaces before the fan-out; too many failed calls abort the analysis, and so
+    does the first call still rate-limited after its retries (``AstraRateLimited``: the calls not started are cancelled).
     """
     def path(image_id: str) -> str:
         return os.path.join(image_dir, str(images[image_id]["file_name"]))
@@ -154,9 +167,15 @@ def run_verification(client: AstraClient, planned: Sequence[Mapping[str, Any]], 
     client.require_key()
     results, failures = [one(planned[0])], 0
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        for future in [pool.submit(one, job) for job in planned[1:]]:
+        futures = [pool.submit(one, job) for job in planned[1:]]
+        for future in futures:
             try:
                 results.append(future.result())
+            except AstraRateLimited:
+                cancelled = sum(other.cancel() for other in futures)
+                LOG.error("The VLM endpoint still rate-limits the gap analysis after the retries: %d of %d calls done, "
+                          "%d cancelled", len(results), len(planned), cancelled)
+                raise
             except AstraError:
                 failures += 1
     if failures > max(2, 0.05 * len(planned)):
@@ -262,6 +281,15 @@ def report_failures(weak: Sequence[Mapping[str, Any]], stats: Mapping[str, Any],
     return failures
 
 
+def rate_limited(error: AstraRateLimited, params: Mapping[str, Any]) -> ProviderError:
+    """The Job's error for a VLM endpoint that still rate-limits the analysis: ``vlm_rate_limited``, retryable, with the
+    model and what the endpoint asked for (no key, no prompt)."""
+    details = {"model": params["model"], "retries": error.retries}
+    if error.retry_after is not None:
+        details["retry_after_seconds"] = error.retry_after
+    return ProviderError(VLM_RATE_LIMITED, str(error), details, retryable=True)
+
+
 @register(Method.ASTRA_ATTRIBUTE)
 class AstraAttribute(GapAnalysisMethod):
     """Attribute-group failures ranked by impact and verified by a VLM (Astra) on sampled failures."""
@@ -270,7 +298,8 @@ class AstraAttribute(GapAnalysisMethod):
 
     def run(self, request: Mapping[str, Any], context: Any) -> dict[str, Any]:
         """The gap report of ``request`` (see the module docstring). Raises ``ValueError`` when no query can be matched to
-        an image with attributes or no weak group is found, ``AstraError`` when the VLM cannot be reached.
+        an image with attributes or no weak group is found, ``AstraError`` when the VLM cannot be reached, and a retryable
+        ``ProviderError`` ``vlm_rate_limited`` when the VLM endpoint still rate-limits it after the retries.
         """
         params, rows = self.params, list(request["rows"])
         predictions = list(request.get("predictions") or [None] * len(rows))
@@ -285,7 +314,10 @@ class AstraAttribute(GapAnalysisMethod):
             planned = plan_calls(stats["records"], candidates, params["samples_per_group"], params["max_calls"],
                                  f"astra-gap-{request.get('round', 1)}")
             client = AstraClient(params, request.get("cache_path"), request.get("seed_cache"))
-            tally = run_verification(client, planned, stats["images"], str(request["images"]), params["workers"])
+            try:
+                tally = run_verification(client, planned, stats["images"], str(request["images"]), params["workers"])
+            except AstraRateLimited as error:
+                raise rate_limited(error, params) from None
         count = len(candidates) if params["selection"] == "budget" else params["weak_group_count"]
         weak, groups = rank_groups(stats, params, candidates, tally, count)
         failures = report_failures(weak, stats, params)

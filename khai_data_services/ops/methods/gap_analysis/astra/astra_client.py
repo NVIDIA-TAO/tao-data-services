@@ -6,11 +6,19 @@ Standard library only (urllib; PIL is imported when an image is first sent). Eve
 param of the Job; the API key is read from the environment variable the Job names (``api_key_env``) and is never written
 to disk, logged or put in a cache key. Verdicts are appended to a JSONL cache, so an interrupted analysis resumes
 without paying for the same call twice; images are not stored, only the model's answers.
+
+A call that fails with a status that may fix itself (``RETRY_STATUS``), a timeout or an unreachable endpoint is retried
+up to ``MAX_RETRIES`` times: after the endpoint's ``Retry-After`` when it sent one (seconds or an HTTP date), else after an
+exponential backoff (``backoff_seconds``: 2 s doubled per retry, at most 60 s, half of it jitter). Each retry is logged
+(WARNING) and so is the failure that ends them (ERROR). A call still rate-limited (HTTP 429) after its retries, or asked to
+wait longer than ``MAX_RETRY_AFTER_SECONDS``, raises ``AstraRateLimited``: the analysis stops, and its plan resumes later.
 """
 import base64
 import hashlib
 import io
 import json
+import logging
+import math
 import os
 import random
 import threading
@@ -18,6 +26,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Mapping, Sequence
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
@@ -40,10 +49,50 @@ Reply with JSON only, no other text, in exactly this shape:
 {{"claims": [{{"id": 1, "a": true, "b": false}}]}}
 """
 RETRY_STATUS = (408, 409, 429, 500, 502, 503, 504)   # other 4xx will not fix themselves
+RATE_LIMITED_STATUS = 429
+MAX_RETRIES = 5                    # retries of one call after its first attempt
+BACKOFF_BASE_SECONDS = 2.0         # the wait before the first retry, doubled for each next one ...
+BACKOFF_MAX_SECONDS = 60.0         # ... up to this
+MAX_RETRY_AFTER_SECONDS = 600.0    # a longer Retry-After ends the retries at once (the plan waits instead)
+LOG = logging.getLogger(__name__)
 
 
 class AstraError(RuntimeError):
     """A configuration problem or an unrecoverable API failure."""
+
+
+class AstraRateLimited(AstraError):
+    """The VLM endpoint still rate-limited a call (HTTP 429) after ``retries`` retries, or asked to wait
+    ``retry_after`` seconds, longer than ``MAX_RETRY_AFTER_SECONDS``."""
+
+    def __init__(self, message: str, retries: int, retry_after: float | None) -> None:
+        super().__init__(message)
+        self.retries, self.retry_after = retries, retry_after
+
+
+def retry_after_seconds(value: str | None, now: float | None = None) -> float | None:
+    """The seconds a ``Retry-After`` header asks to wait: a number of seconds or an HTTP date (a date already past is 0).
+    None when it is absent, unreadable or asks for more than a day."""
+    if value is None or len(value) > 64 or not value.isascii():
+        return None
+    try:
+        seconds = float(value.strip())
+    except ValueError:
+        try:
+            moment = parsedate_to_datetime(value.strip())
+        except (TypeError, ValueError, IndexError):
+            return None
+        if moment is None or moment.tzinfo is None:
+            return None
+        seconds = max(0.0, moment.timestamp() - (time.time() if now is None else now))
+    return seconds if math.isfinite(seconds) and 0 <= seconds <= 86400 else None
+
+
+def backoff_seconds(retry: int, fraction: float) -> float:
+    """The wait before retry ``retry`` (1-based) without a ``Retry-After``: ``BACKOFF_BASE_SECONDS * 2 ** (retry - 1)``, at
+    most ``BACKOFF_MAX_SECONDS``, half of it fixed and half scaled by ``fraction`` (0 to 1), so parallel calls spread out."""
+    ceiling = min(BACKOFF_MAX_SECONDS, BACKOFF_BASE_SECONDS * 2 ** (retry - 1))
+    return ceiling / 2 + ceiling / 2 * min(max(fraction, 0.0), 1.0)
 
 
 def image_data_url(path: str, side: int) -> str:
@@ -153,8 +202,10 @@ class AstraClient:
             return json.loads(response.read().decode("utf-8"))
 
     def verify(self, caption: str, claims: Sequence[str], reference_image: str, retrieved_image: str,
-               reference_id: str, retrieved_id: str, retries: int = 5) -> list[dict[str, bool | None]]:
-        """One ``{"a", "b"}`` per claim: ``a`` = the claim holds in the reference image, ``b`` = in the retrieved one."""
+               reference_id: str, retrieved_id: str, max_retries: int = MAX_RETRIES) -> list[dict[str, bool | None]]:
+        """One ``{"a", "b"}`` per claim: ``a`` = the claim holds in the reference image, ``b`` = in the retrieved one. A failed
+        call is retried as the module docstring says; ``AstraRateLimited`` when it is still rate-limited after
+        ``max_retries`` retries, ``AstraError`` for any other failure that ends them."""
         key = self.cache_key(caption, claims, reference_id, retrieved_id)
         with self._lock:
             if key in self._cache:
@@ -167,23 +218,42 @@ class AstraClient:
             {"type": "input_image", "image_url": image_data_url(reference_image, self.image_side)},
             {"type": "input_text", "text": "Image B (retrieved):"},
             {"type": "input_image", "image_url": image_data_url(retrieved_image, self.image_side)}]}]}
-        error = None
-        for attempt in range(retries):
-            try:
-                verdicts = parse_verdicts(extract_text(self._post(body)), len(claims))
-                break
-            except urllib.error.HTTPError as exc:
-                error = AstraError(f"HTTP {exc.code}: {exc.read().decode('utf-8', 'replace')[:300]}")
-                if exc.code not in RETRY_STATUS:
-                    raise error from exc
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-                error = exc
-            time.sleep(min(60.0, 2.0 ** attempt) + random.random())
-        else:
-            raise AstraError(f"Astra call failed after {retries} attempts: {error}")
+        verdicts = self._call(body, len(claims), f"{reference_id} vs {retrieved_id}", max_retries)
         with self._lock:
             self.calls_made += 1
             self._cache[key] = verdicts
             if self.cache_path:
                 self._append([{"key": key, "caption": caption, "claims": list(claims), "verdicts": verdicts}])
         return verdicts
+
+    def _call(self, body: Mapping[str, Any], count: int, pair: str, max_retries: int) -> list[dict[str, bool | None]]:
+        """The ``count`` verdicts of one request (``pair`` names it in the log), retried as the module docstring says."""
+        retry = 0
+        while True:
+            status, asked, cause = None, None, None
+            try:
+                return parse_verdicts(extract_text(self._post(body)), count)
+            except urllib.error.HTTPError as exc:
+                status, cause = exc.code, exc
+                detail = exc.read().decode("utf-8", "replace")[:300]
+                asked = retry_after_seconds(exc.headers.get("Retry-After") if exc.headers else None)
+                error = AstraError(f"HTTP {exc.code}: {detail}")
+                if exc.code not in RETRY_STATUS:
+                    LOG.error("Astra VLM call %s failed with HTTP %s, which is not retried", pair, exc.code)
+                    raise error from exc
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+                cause, error = exc, AstraError(f"{type(exc).__name__}: {exc}")
+            what = f"HTTP {status}" if status is not None else type(cause).__name__
+            too_long = asked is not None and asked > MAX_RETRY_AFTER_SECONDS
+            if retry >= max_retries or too_long:
+                why = f"Retry-After {asked:g} s exceeds {MAX_RETRY_AFTER_SECONDS:g} s" if too_long else f"after {retry} retries"
+                LOG.error("Astra VLM call %s still failed with %s %s: giving up", pair, what, why)
+                if status == RATE_LIMITED_STATUS:
+                    raise AstraRateLimited(f"Astra VLM calls are still rate-limited (HTTP 429) {why}: {error}", retry,
+                                           asked) from cause
+                raise AstraError(f"Astra call failed {why}: {error}") from cause
+            retry += 1
+            delay = asked if asked is not None else backoff_seconds(retry, random.random())
+            LOG.warning("Astra VLM call %s got %s: retry %d of %d in %.1f s (%s)", pair, what, retry, max_retries, delay,
+                        "Retry-After" if asked is not None else "exponential backoff")
+            time.sleep(delay)
