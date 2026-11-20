@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """DataEnhancer: grow or curate training data for the next DEFT iteration.
 
-- ``embed``        unit vectors in this model's feature space (subclass ``embed_one``)
+- ``embed``        unit vectors in this model's feature space (subclass ``embed_one``, or ``embed_many`` to batch;
+                   rows with the same ``embed_key`` are embedded once)
 - ``mine``         pool samples nearest to the gap report's failing samples (exact cosine top-k)
 - ``pseudo_label`` predictions turned into annotations by the task (``task.to_label``), gated by ``accept``
 - ``filter``       curate rows (identity by default)
@@ -14,7 +15,7 @@ Mining uses the model's own embeddings unless the policy names an
 (``options.methods.mining``, the Job's policy keys on top) and the pseudo-label confidence
 (``options.methods.auto_labeling``).
 """
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Hashable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -52,7 +53,9 @@ class MiningRequest:
 
 
 class DataEnhancer(Component):
-    """A pack's data enhancer (embed, mine, pseudo-label, filter, generate); subclasses implement ``embed_one``."""
+    """A pack's data enhancer (embed, mine, pseudo-label, filter, generate); subclasses implement ``embed_one`` (or
+    ``embed_many``).
+    """
 
     embedding_name = None    # a model may name its own space; None: the Job's ``options.embedding_space`` name
 
@@ -70,10 +73,34 @@ class DataEnhancer(Component):
         """One row's raw embedding vector in this model's own space (``embed`` normalizes it to unit length)."""
         raise UnsupportedOperation(f"{self.model_id} does not implement DataEnhancer.embed_one")
 
+    def embed_key(self, row: Row) -> Hashable:
+        """What a row's vector is computed from: rows with equal keys share one vector. Default: the sample id; a
+        model whose vector depends only on the image (or the text) keys rows by it.
+        """
+        return self.task.sample_id(row)
+
+    def embed_many(self, rows: Sequence[Row], image_root: str | Path) -> Iterator[Any]:
+        """The rows' raw embedding vectors, in row order; ``embed`` passes one row per ``embed_key``, ordered by the
+        key's text (keys that start alike, e.g. ``("image", ...)``, come together). Default: ``embed_one`` per row; a
+        model overrides it to embed in batches.
+        """
+        for row in rows:
+            yield self.embed_one(row, image_root)
+
     def embed(self, rows: Iterable[Row], image_root: str | Path) -> dict[str, np.ndarray]:
-        """``{sample_id: unit vector}`` in this model's embedding space (each row ticks the Job's progress)."""
-        return {self.task.sample_id(row): unit(self.embed_one(row, image_root))
-                for row in self.progress.each(EMBED_PHASE, rows)}
+        """``{sample_id: unit vector}`` in this model's embedding space: each ``embed_key`` is embedded once (each
+        ticks the Job's progress) and its vector given to every row of that key.
+        """
+        rows = list(rows)
+        keys = [self.embed_key(row) for row in rows]
+        inputs = {}
+        for key, row in zip(keys, rows):
+            inputs.setdefault(key, row)
+        order = sorted(inputs, key=str)
+        vectors = {key: unit(vector) for key, vector in zip(self.progress.each(EMBED_PHASE, order),
+                                                            self.embed_many([inputs[key] for key in order], image_root),
+                                                            strict=True)}
+        return {self.task.sample_id(row): vectors[key] for row, key in zip(rows, keys)}
 
     def vectors(self, rows: Iterable[Row], image_root: str | Path, space: str | None) -> dict[str, np.ndarray]:
         """Unit vectors in ``space``: this model's own embeddings, or the rows' precomputed ones in another space (a

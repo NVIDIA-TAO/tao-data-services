@@ -1,9 +1,19 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""The ``GapAnalyzer`` base and a task's analyzer, exercised with a bare pack on CPU."""
+"""The ``GapAnalyzer`` base and a task's analyzer, and the ``DataEnhancer`` base's embedding, exercised with a bare
+pack on CPU."""
+import json
+from pathlib import Path
+import tempfile
 import unittest
 
+import numpy as np
+
+from khai.core.cv.container import CANCEL_FILE, PROGRESS_FILE
 from khai.core.errors import ValidationError
+from khai.op.progress import Cancelled, Pace, Progress, active
+from khai.op.vectors import unit
+from khai_data_services.ops.components.data_enhancer import EMBED_PHASE, DataEnhancer
 from khai_data_services.ops.components.gap_analyzer import Evidence, GapAnalyzer
 from khai_data_services.ops.tasks.segmentation.referring.gap_analyzer import ReferringGapAnalyzer
 from support import ProbePack, resolved
@@ -66,6 +76,89 @@ class GapAnalyzerTests(unittest.TestCase):
         with self.assertRaises(ValidationError) as caught:
             ProbePack(MANIFEST, ".", {}).gap_analyzer.analyze(Evidence(rows, measurements))   # outside a Job: no values
         self.assertIn("options.methods.gap_analysis", str(caught.exception))
+
+
+def expression(image_id, expression_id):
+    """A referring row: one expression of image ``image_id``."""
+    return {"image_id": image_id, "file_name": f"{image_id}.png",
+            "grounding": {"expression_id": expression_id, "sent_id": 0, "expression": f"object {expression_id}",
+                          "regions": [{}]}}
+
+
+class RowEnhancer(DataEnhancer):
+    """Implements only ``embed_one`` (the vector of a row's sample): records the rows it embedded."""
+
+    def __init__(self, pack):
+        super().__init__(pack)
+        self.embedded = []
+
+    def embed_one(self, row, image_root):
+        self.embedded.append(row)
+        return [row["image_id"], row["grounding"]["expression_id"] + 1.0]
+
+
+class ImageEnhancer(DataEnhancer):
+    """Embeds rows from their image only, ``size`` at a time (``batches``: the rows of each batch it embedded);
+    ``on_batch`` runs after each batch.
+    """
+
+    def __init__(self, pack, size, on_batch=lambda: None):
+        super().__init__(pack)
+        self.size, self.on_batch, self.batches = size, on_batch, []
+
+    def embed_key(self, row):
+        return row["file_name"]
+
+    def embed_many(self, rows, image_root):
+        for start in range(0, len(rows), self.size):
+            batch = rows[start:start + self.size]
+            self.batches.append(batch)
+            self.on_batch()
+            yield from ([row["image_id"], 2.0] for row in batch)
+
+
+class DataEnhancerEmbedTests(unittest.TestCase):
+    def test_rows_of_one_image_are_embedded_once_in_batches(self):
+        rows = [expression(image, index) for index in range(3) for image in (3, 1, 2)] + [expression(4, 0)]
+        enhancer = ImageEnhancer(job_pack(), size=3)
+        vectors = enhancer.embed(rows, ".")
+        self.assertEqual([[row["image_id"] for row in batch] for batch in enhancer.batches], [[1, 2, 3], [4]])
+        self.assertEqual(list(vectors), [enhancer.task.sample_id(row) for row in rows])   # every row, in row order
+        for row in rows:
+            np.testing.assert_allclose(vectors[enhancer.task.sample_id(row)], unit([row["image_id"], 2.0]))
+
+    def test_a_pack_with_only_embed_one_embeds_each_sample(self):
+        rows = [expression(1, 0), expression(1, 1), expression(2, 0), expression(1, 0)]   # the last repeats a sample
+        enhancer = RowEnhancer(job_pack())
+        vectors = enhancer.embed(rows, ".")
+        self.assertEqual(len(enhancer.embedded), 3)
+        self.assertEqual(list(vectors), [enhancer.task.sample_id(row) for row in rows[:3]])
+        for row in rows:
+            np.testing.assert_allclose(vectors[enhancer.task.sample_id(row)],
+                                       unit([row["image_id"], row["grounding"]["expression_id"] + 1.0]))
+        self.assertEqual(RowEnhancer(job_pack()).embed([], "."), {})
+
+    def test_each_input_ticks_the_progress_and_a_cancel_stops_between_batches(self):
+        rows = [expression(image, index) for image in range(5) for index in range(2)]
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            with active(Progress(folder, Pace(every_s=0, poll_s=0))):
+                ImageEnhancer(job_pack(), size=2).embed(rows, ".")
+            lines = [json.loads(line) for line in (folder / PROGRESS_FILE).read_text().splitlines()]
+            self.assertEqual([(line["phase"], line["step"], line["of"]) for line in lines],
+                             [(EMBED_PHASE, step, 5) for step in range(5)])
+            enhancer = ImageEnhancer(job_pack(), size=2, on_batch=(folder / CANCEL_FILE).touch)
+            with active(Progress(folder, Pace(every_s=0, poll_s=0))), self.assertRaises(Cancelled):
+                enhancer.embed(rows, ".")
+            self.assertEqual(len(enhancer.batches), 1)
+
+    def test_a_batch_hook_must_give_one_vector_per_input(self):
+        class Short(ImageEnhancer):
+            def embed_many(self, rows, image_root):
+                yield from list(super().embed_many(rows, image_root))[:-1]
+
+        with self.assertRaises(ValueError):
+            Short(job_pack(), size=2).embed([expression(1, 0), expression(2, 0)], ".")
 
 
 if __name__ == "__main__":
