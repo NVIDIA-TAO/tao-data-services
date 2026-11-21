@@ -31,11 +31,14 @@ class MiningMethod(Method):
 
 
 def neighbors(
-    choice: MethodChoice, queries: Mapping[str, np.ndarray], candidates: Mapping[str, np.ndarray]
+    choice: MethodChoice, queries: Mapping[str, np.ndarray], candidates: Mapping[str, np.ndarray],
+    device: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Dispatch the resolved method over query/pool mappings of sample IDs to unit vectors."""
+    """Dispatch the resolved method over query/pool mappings of sample IDs to unit vectors, scoring on ``device`` (the
+    Job's ``config.device``; None: the CPU).
+    """
     method = registry.get(Module.MINING, choice.name)(choice.params)
-    return method.run({"queries": queries, "candidates": candidates}, None)["matches"]
+    return method.run({"queries": queries, "candidates": candidates, "device": device}, None)["matches"]
 
 
 @dataclass(frozen=True)
