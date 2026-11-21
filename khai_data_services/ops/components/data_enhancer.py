@@ -130,7 +130,7 @@ class DataEnhancer(Component):
         if queries and available:
             choice = self.resolved.method(Module.MINING).with_params(policy)
             matches = neighbors(choice, self.vectors(queries, request.proxy.images, space),
-                                self.vectors(available, request.pool.images, space))
+                                self.vectors(available, request.pool.images, space), self.config.get("device"))
         by_id = {self.task.sample_id(row): row for row in available}
         return {"embedding_space": space or self.embedding_space(), "query_sample_ids": sorted(failing),
                 "excluded_sample_ids": sorted(excluded), "matches": matches,
