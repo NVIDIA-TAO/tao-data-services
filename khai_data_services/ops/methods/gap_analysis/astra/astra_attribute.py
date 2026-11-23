@@ -164,7 +164,6 @@ def run_verification(client: AstraClient, planned: Sequence[Mapping[str, Any]], 
     tally = defaultdict(lambda: {"decided": 0, "confirmed": 0})
     if not planned:
         return tally
-    client.require_key()
     results, failures = [one(planned[0])], 0
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         futures = [pool.submit(one, job) for job in planned[1:]]

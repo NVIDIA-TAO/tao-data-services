@@ -61,9 +61,6 @@ class FakeVlm:
     def __init__(self, params, cache_path=None, seed_cache=None, api_key=None):
         self.calls_made = self.cache_hits = 0
 
-    def require_key(self):
-        pass
-
     def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id):
         FakeVlm.shown.append((Path(reference_image).read_bytes(), Path(retrieved_image).read_bytes()))
         self.calls_made += 1

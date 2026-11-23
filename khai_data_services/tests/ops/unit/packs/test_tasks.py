@@ -125,7 +125,7 @@ class RetrievalTests(unittest.TestCase):
         rows.append({"sample_id": "g", "file_name": "x", "identity": 9, "role": "gallery"})
         embeddings = [rng.normal(size=4) + (row["identity"] if row["identity"] < 3 else 0) for row in rows]
         retrieval = tasks.get("embedding.retrieval.v1")
-        measurements = retrieval.score_all(rows, [{"embedding": e} for e in embeddings])
+        measurements = retrieval.score_all(rows, [{"embedding": e} for e in embeddings], SCORED)
         unit = [e / np.linalg.norm(e) for e in embeddings]
         for i, m in enumerate(measurements[:9]):
             ranked = sorted((j for j in range(10) if j != i), key=lambda j: -float(unit[j] @ unit[i]))
