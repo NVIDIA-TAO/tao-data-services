@@ -17,9 +17,11 @@ from khai.op.components.data import write_jsonl
 
 from khai_data_services.ops import flows
 from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
+from support import resolved
 
 PARAMS = {**defaults.method_params("gap_analysis", "astra_attribute"), "minimum_support": 2, "verify": False}
 RETRIEVAL = tasks.get("embedding.retrieval.v1")
+RESOLVED = resolved()  # the decision values a host puts into every Job (retrieval ranks by scoring.retrieval)
 # image: (attribute ids [top, shoes], accessory ids, embedding)
 IMAGES = {"red": ([0, -1], [], [1, 0, 0, 0, 0]), "blue": ([1, -1], [], [0, 1, 0, 0, 0]), "white": ([-1, 1], [], [0, 0, 1, 0, 0]),
           "black": ([-1, 0], [], [0, 0, 0, 1, 0]), "hat": ([-1, -1], [1], [0, 0, 0, 0, 1])}
@@ -56,7 +58,7 @@ def pack(depth, configured=None):
     choice = SimpleNamespace(name=Method.ASTRA_ATTRIBUTE, params=PARAMS)
     evaluator = SimpleNamespace(
         predictions=lambda rows, images: [{"embedding": np.asarray(r["embedding"], dtype=np.float32)} for r in rows],
-        measure=lambda rows, images, predictions: RETRIEVAL.score_all(rows, predictions, ScoringContext(options=options)),
+        measure=lambda rows, images, predictions: RETRIEVAL.score_all(rows, predictions, ScoringContext(options=options, resolved=RESOLVED)),
         metrics=lambda measurements: RETRIEVAL.metrics(measurements))
     return SimpleNamespace(gap_analyzer=analyzer, resolved=SimpleNamespace(method=lambda module: choice), evaluator=evaluator)
 
@@ -83,14 +85,14 @@ class NativeRowTests(unittest.TestCase):
 
     def test_measurements_give_each_query_its_ranking_and_other_rows_none(self):
         measurements = RETRIEVAL.score_all(khai_rows(), [{"embedding": r["embedding"]} for r in khai_rows()],
-                                           ScoringContext(options=RETRIEVAL.options({"trace_depth": 3})))
+                                           ScoringContext(options=RETRIEVAL.options({"trace_depth": 3}), resolved=RESOLVED))
         found = pas_trace.measurement_predictions(measurements)
         self.assertEqual([f is None for f in found[:5]], [True] * 5)               # the gallery rows are not queries
         self.assertEqual((found[5]["top"][0], found[5]["gt"][0]), ("img-blue", "img-red"))   # a failed red-top query
         self.assertEqual((found[13]["top"][0], found[13]["gt"][0]), ("img-red", "img-red"))  # a satisfied one
 
     def test_measurements_without_a_ranking_name_the_option_to_set(self):
-        measurements = RETRIEVAL.score_all(khai_rows(), [{"embedding": r["embedding"]} for r in khai_rows()])
+        measurements = RETRIEVAL.score_all(khai_rows(), [{"embedding": r["embedding"]} for r in khai_rows()], ScoringContext(resolved=RESOLVED))
         with self.assertRaisesRegex(ValueError, "trace_depth"):
             pas_trace.measurement_predictions(measurements)
 

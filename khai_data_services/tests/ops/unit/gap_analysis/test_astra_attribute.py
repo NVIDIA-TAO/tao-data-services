@@ -71,9 +71,6 @@ class FakeClient:
     def __init__(self, params, cache_path=None, seed_cache=None, api_key=None):
         FakeClient.calls_made = 0
 
-    def require_key(self):
-        pass
-
     def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id):
         FakeClient.calls_made += 1
         return [{"a": not claim.startswith("shoes"), "b": False} for claim in claims]
@@ -340,9 +337,41 @@ class ClientTests(unittest.TestCase):
         for value in (None, "-1", "soon", "90000"):
             self.assertIsNone(retry_after_seconds(value, now))
 
-    def test_a_missing_key_fails_before_any_call(self):
-        with self.assertRaises(AstraError):
-            AstraClient({**PARAMS, "api_key_env": "ASTRA_UNSET_KEY_FOR_TEST"}).require_key()
+    def test_the_key_goes_as_a_bearer_token_and_without_one_no_authorization_header_is_sent(self):
+        """An endpoint that needs no key (khai gives its Jobs none) is asked without an Authorization header."""
+        sent = []
+
+        def urlopen(request, timeout):
+            sent.append(request.get_header("Authorization"))
+            return io.BytesIO(json.dumps({"output_text": json.dumps({"claims": [{"id": 1, "a": True, "b": False}]})}).encode())
+
+        keyless = {**PARAMS, "api_key_env": "ASTRA_UNSET_KEY_FOR_TEST"}
+        with mock.patch.object(astra_client.urllib.request, "urlopen", urlopen), \
+                mock.patch.object(astra_client, "image_data_url", return_value="data:"):
+            for client in (AstraClient(keyless), AstraClient(keyless, api_key="secret-key")):
+                self.assertEqual(client.verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b"), [{"a": True, "b": False}])
+        self.assertEqual(sent, [None, "Bearer secret-key"])
+
+    def test_each_image_names_its_detail(self):
+        """The API reference requires an image's ``detail``, and a vLLM build refuses an image without it (HTTP 400)."""
+        bodies = []
+
+        def urlopen(request, timeout):
+            bodies.append(json.loads(request.data))
+            return io.BytesIO(json.dumps({"output_text": json.dumps({"claims": [{"id": 1, "a": True, "b": False}]})}).encode())
+
+        with mock.patch.object(astra_client.urllib.request, "urlopen", urlopen), \
+                mock.patch.object(astra_client, "image_data_url", return_value="data:"):
+            AstraClient({**PARAMS, "api_key_env": "ASTRA_UNSET_KEY_FOR_TEST"}).verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b")
+        images = [part for part in bodies[0]["input"][0]["content"] if part["type"] == "input_image"]
+        self.assertEqual([(part["image_url"], part["detail"]) for part in images], [("data:", "auto")] * 2)
+
+    def test_an_endpoint_that_wants_a_key_refuses_a_call_without_one_and_says_so(self):
+        client = AstraClient({**PARAMS, "api_key_env": "ASTRA_UNSET_KEY_FOR_TEST"})
+        with mock.patch.object(AstraClient, "_post", side_effect=http_error(401)), \
+                mock.patch.object(astra_client, "image_data_url", return_value="data:"), self.assertRaises(AstraError) as refused:
+            client.verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b")
+        self.assertIn("HTTP 401 for a call without a key (ASTRA_UNSET_KEY_FOR_TEST is empty", str(refused.exception))
 
 
 if __name__ == "__main__":
