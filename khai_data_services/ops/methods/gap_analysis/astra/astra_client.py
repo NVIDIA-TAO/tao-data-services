@@ -4,8 +4,11 @@
 
 Standard library only (urllib; PIL is imported when an image is first sent). Every setting is a gap_analysis.astra_attribute
 param of the Job; the API key is read from the environment variable the Job names (``api_key_env``) and is never written
-to disk, logged or put in a cache key. Verdicts are appended to a JSONL cache, so an interrupted analysis resumes
-without paying for the same call twice; images are not stored, only the model's answers.
+to disk, logged or put in a cache key. An empty or unset key is an endpoint that needs none (khai gives a Job no key
+for such an endpoint): its requests carry no ``Authorization`` header, and an endpoint that wants one refuses the first
+call (HTTP 401 or 403, not retried). Verdicts are appended to a JSONL cache, so an interrupted analysis resumes
+without paying for the same call twice; images are not stored, only the model's answers. Each image names its ``detail``
+("auto", the API's default), which the API reference requires: a vLLM build refuses an image without it (HTTP 400).
 
 A call that fails with a status that may fix itself (``RETRY_STATUS``), a timeout or an unreachable endpoint is retried
 up to ``MAX_RETRIES`` times: after the endpoint's ``Retry-After`` when it sent one (seconds or an HTTP date), else after an
@@ -179,11 +182,6 @@ class AstraClient:
         with self.cache_path.open("a", encoding="utf-8") as handle:
             handle.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
 
-    def require_key(self) -> None:
-        """Raises ``AstraError`` when no API key is available."""
-        if not self.api_key:
-            raise AstraError(f"{self.key_name} is not set: export it, or run the analysis with verify=false (metadata only)")
-
     def cache_key(self, caption: str, claims: Sequence[str], reference_id: str, retrieved_id: str) -> str:
         """A stable key of the inputs (the model name included, the API key excluded)."""
         blob = json.dumps([self.model, caption, list(claims), reference_id, retrieved_id], ensure_ascii=False)
@@ -195,9 +193,13 @@ class AstraClient:
         return PROMPT.format(caption=caption, claims="\n".join(f"{n}. {claim}" for n, claim in enumerate(claims, 1)))
 
     def _post(self, body: Mapping[str, Any]) -> dict[str, Any]:
-        """One request to the Responses API (TLS verification on; ``SSL_CERT_FILE`` selects an internal CA bundle)."""
+        """One request to the Responses API (TLS verification on; ``SSL_CERT_FILE`` selects an internal CA bundle), with the
+        key as a bearer token, or without an ``Authorization`` header when the key is empty."""
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
         request = urllib.request.Request(f"{self.base_url}/responses", data=json.dumps(body).encode("utf-8"), method="POST",
-                                         headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"})
+                                         headers=headers)
         with urllib.request.urlopen(request, timeout=self.timeout) as response:
             return json.loads(response.read().decode("utf-8"))
 
@@ -211,13 +213,12 @@ class AstraClient:
             if key in self._cache:
                 self.cache_hits += 1
                 return self._cache[key]
-        self.require_key()
         body = {"model": self.model, "max_output_tokens": self.max_output, "input": [{"role": "user", "content": [
             {"type": "input_text", "text": self.build_prompt(caption, claims)},
             {"type": "input_text", "text": "Image A (reference):"},
-            {"type": "input_image", "image_url": image_data_url(reference_image, self.image_side)},
+            {"type": "input_image", "image_url": image_data_url(reference_image, self.image_side), "detail": "auto"},
             {"type": "input_text", "text": "Image B (retrieved):"},
-            {"type": "input_image", "image_url": image_data_url(retrieved_image, self.image_side)}]}]}
+            {"type": "input_image", "image_url": image_data_url(retrieved_image, self.image_side), "detail": "auto"}]}]}
         verdicts = self._call(body, len(claims), f"{reference_id} vs {retrieved_id}", max_retries)
         with self._lock:
             self.calls_made += 1
@@ -238,6 +239,9 @@ class AstraClient:
                 detail = exc.read().decode("utf-8", "replace")[:300]
                 asked = retry_after_seconds(exc.headers.get("Retry-After") if exc.headers else None)
                 error = AstraError(f"HTTP {exc.code}: {detail}")
+                if exc.code in (401, 403) and not self.api_key:
+                    error = AstraError(f"HTTP {exc.code} for a call without a key ({self.key_name} is empty: the endpoint wants"
+                                       f" one): {detail}")
                 if exc.code not in RETRY_STATUS:
                     LOG.error("Astra VLM call %s failed with HTTP %s, which is not retried", pair, exc.code)
                     raise error from exc
