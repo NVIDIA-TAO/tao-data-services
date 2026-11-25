@@ -13,6 +13,7 @@ from khai.core.cv.schema.packs import OutputFile
 from khai.core.cv.vocab import COMPONENT_VERSION, ArtifactSchema, ComponentId, ComponentKind, Disposition, Module, Role, RoutingStatus
 from khai.op.datasets import dataset_rows, get_format, load_embeddings, require_disjoint
 from khai_data_services.ops.methods.mining import embedding, neighbors
+from khai_data_services.ops.tasks.embedding.retrieval.pas.native import applies as is_pas
 
 
 class AnnotatedNeighborSelector:
@@ -35,6 +36,10 @@ class AnnotatedNeighborSelector:
         proxy = dataset_rows(artifacts, request["proxy"], Role.PROXY)
         pool = dataset_rows(artifacts, request["pool"], Role.MINING_POOL)
         require_disjoint(proxy, pool)
+        if any(is_pas(list(rows.values())[:1]) for rows in (proxy[1], pool[1])):
+            raise ValueError("PAS DEFT needs checkpoint-bound validation image/text and training caption embeddings. "
+                             "Use the bound SigLIP2 mine operation or run "
+                             "python -m khai_data_services.ops.tasks.embedding.retrieval.pas.replay.")
         for heldout in request["heldout"]:
             data = dataset_rows(artifacts, heldout)
             if data[0]["role"] not in {Role.PROXY, Role.BENCHMARK}:

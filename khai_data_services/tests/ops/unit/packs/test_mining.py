@@ -56,6 +56,13 @@ class MiningTests(unittest.TestCase):
         queries["q-copy"] = queries["q7"]
         return self.vectors(queries), self.vectors(pool)
 
+    def test_without_a_cap_every_queries_top_k_is_kept(self):
+        queries = self.vectors({"q1": [1, 0], "q2": [0, 1]})
+        candidates = self.vectors({"a": [1, .1], "b": [1, .2], "c": [.1, 1], "d": [.2, 1]})
+        capped = select_neighbors(queries, candidates, {**self.POLICY, "similarity_threshold": -1.0})
+        uncapped = select_neighbors(queries, candidates, {**self.POLICY, "similarity_threshold": -1.0, "max_samples": None})
+        self.assertEqual((len(capped), sorted(row["sample_id"] for row in uncapped)), (2, ["a", "b", "c", "d"]))
+
     def test_samples_sharing_a_vector_match_the_one_by_one_search(self):
         queries, pool = self.shared_vectors()
         for params in [{"top_k": 3}, {"top_k": 7, "similarity_threshold": 0.2}, {"top_k": 300, "chunk_size": 9}]:

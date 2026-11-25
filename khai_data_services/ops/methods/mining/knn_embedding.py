@@ -38,8 +38,8 @@ class KnnEmbedding(MiningMethod):
 
     def select(self, queries: Mapping[str, np.ndarray], candidates: Mapping[str, np.ndarray],
                device: str | None = None) -> list[dict[str, Any]]:
-        """At most ``max_samples`` matches ``{sample_id, similarity, query_sample_id}``, most similar first; raises
-        ValueError when the vectors differ in dimension.
+        """At most ``max_samples`` (None: every) matches ``{sample_id, similarity, query_sample_id}``, most similar
+        first; raises ValueError when the vectors differ in dimension.
         """
         if not queries or not candidates:
             return []
@@ -61,7 +61,8 @@ class KnnEmbedding(MiningMethod):
                 current = best.get(key)
                 if current is None or (-similarity, query) < (-current["similarity"], current["query_sample_id"]):
                     best[key] = {"sample_id": key, "similarity": similarity, "query_sample_id": query}
-        return sorted(best.values(), key=lambda row: (-row["similarity"], row["sample_id"]))[:self.params["max_samples"]]
+        ranked = sorted(best.values(), key=lambda row: (-row["similarity"], row["sample_id"]))
+        return ranked if self.params["max_samples"] is None else ranked[:self.params["max_samples"]]
 
 
 def select_neighbors(queries: Mapping[str, np.ndarray], candidates: Mapping[str, np.ndarray],

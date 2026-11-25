@@ -18,7 +18,7 @@ from khai.core.cv.vocab import Method, Module
 
 from khai.op import registry
 from khai_data_services.ops.methods.mining.base import MiningBatch, MiningSample
-from khai_data_services.ops.methods.mining.hybrid import HybridMining
+from khai_data_services.ops.methods.mining.hybrid import HybridMining, HybridSelection
 from khai_data_services.ops.methods.mining.utils import embedding, unit_rows
 from khai.op.vectors import unit
 
@@ -107,6 +107,26 @@ def test_bounded_candidates_report_truncation_instead_of_claiming_exhaustion():
     )
     assert not result.matches
     assert result.summary["candidate_truncated"] == {"q": True}
+
+
+def test_without_a_cap_retrieval_takes_each_querys_neighbors_and_exploration_needs_one():
+    queries = [sample("q", [1, 0])]
+    candidates = [sample(f"c{n}", [1, 0.05 * n]) for n in range(1, 5)]
+    result = mine(batch(candidates, queries), policy(max_samples=None, exploration_fraction=0, neighbors_per_query=3))
+    assert len(result.matches) == 3
+    assert (result.summary["retrieval_budget"], result.summary["underfilled"]) == (None, False)
+    with pytest.raises(ValueError, match="needs max_samples"):
+        policy(max_samples=None, exploration_fraction=0.5)
+
+
+def test_an_exploration_only_stage_builds_no_neighbor_lists():
+    queries = [sample("q", [1, 0])]
+    candidates = [sample("near", [1, 0.01]), sample("far", [0, 1], uncertainty=0.9)]
+    for fraction, built in ((1, []), (0.5, ["near"])):
+        selection = HybridSelection(batch(candidates, queries), policy(exploration_fraction=fraction), lambda: None)
+        selection.find_candidates()
+        assert [neighbor.sample_id for neighbor in selection.candidates["q"].neighbors] == built
+        assert selection.max_query_similarity.max() > 0.99   # novelty still sees the seed
 
 
 def test_exploration_absorbs_unused_retrieval_budget_and_deduplicates():

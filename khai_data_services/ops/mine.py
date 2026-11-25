@@ -5,6 +5,7 @@ data enhancer. The shared operation machinery (``ModelOperation`` and friends) l
 """
 
 import json
+from collections.abc import Mapping
 from typing import Any
 
 from khai.core.cv.schema.packs import OutputFile
@@ -15,9 +16,21 @@ from khai.op.datasets import dataset_rows, require_disjoint
 from khai.op.jobs.binding import OperationIO
 from khai.op.jobs.operations import Coverage, Invocation, ModelOperation
 
+def routed_seeds(routing: Mapping[str, Any], component_id: str) -> tuple[str, ...]:
+    """The proxy samples the route step sent to ``component_id`` (its decisions' ``query_sample_ids``, in order,
+    each once)."""
+    seeds = {}
+    for decision in routing["decisions"]:
+        if (decision.get("component") or {}).get("component_id") == component_id:
+            seeds.update(dict.fromkeys(decision["query_sample_ids"]))
+    return tuple(seeds)
+
+
 class MineOp(ModelOperation):
-    """Mine the pool with the bound model's own data enhancer (the native ``mine`` flow: it analyzes the proxy with the
-    checkpoint and seeds from its failing samples) using the Job's resolved mining method, e.g. ``hybrid_mining``.
+    """Mine the pool with the bound model's own data enhancer using the Job's resolved mining method, e.g.
+    ``hybrid_mining``: from the round's analysis when the request names it (the analyze step's ``report``, the
+    ``routing`` whose decisions seed this mine, the analyzed evaluation's proxy ``embeddings``), else the native flow
+    analyzes the proxy with the checkpoint and seeds from its failing samples.
     """
 
     operation, kind = Operation.MINE, ComponentKind.ENHANCER
@@ -38,10 +51,14 @@ class MineOp(ModelOperation):
         excluded = sorted({key for previous in request.get("exclude", ()) for key in previous})
         if set(excluded) - set(pool[1]):
             raise ValueError("Excluded samples reference another mining pool")
+        report = artifacts.path(request["report"]) if request.get("report") else None  # the round's gap report
+        seeds = routed_seeds(request["routing"], self.descriptor.id) if request.get("routing") else None
+        embeddings = artifacts.path(request["embeddings"]) if request.get("embeddings") else None
         self.run_native(self.binding, OperationIO(call.workspace, call.output, call.checkpoint,
                                     dataset=self._materialize(call, "proxy", Role.PROXY),
                                     mining=self._materialize(call, "pool", Role.MINING_POOL),
-                                    exclude=tuple(excluded), resolved=call.context.resolved))
+                                    exclude=tuple(excluded), resolved=call.context.resolved, report=report,
+                                    seeds=seeds, embeddings=embeddings))
         selection = json.loads((call.output / OutputFile.SELECTION.value).read_text())
         task = self.binding.spec.task.task
         ids = [task.sample_id(row) for row in read_jsonl(call.output / OutputFile.SELECTED.value)]

@@ -19,3 +19,5 @@ make lint     # lint-imports
 make wheels   # build dist/*.whl for the image (this repo, khai)
 make image    # docker build khai-data:dev from the wheels (needs Docker)
 ```
+
+For mining commands and configuration, see [image mining](docs/mining.md) and [NV PAS mining and DEFT replay](docs/tasks/embedding/retrieval/pas.md).
