@@ -21,7 +21,7 @@ from support import resolved
 
 PARAMS = {**defaults.method_params("gap_analysis", "astra_attribute"), "minimum_support": 2, "verify": False}
 RETRIEVAL = tasks.get("embedding.retrieval.v1")
-RESOLVED = resolved()  # the decision values a host puts into every Job (retrieval ranks by scoring.retrieval)
+RESOLVED = resolved()   # the decision values a host puts into every Job (retrieval's scoring.retrieval.block_scores)
 # image: (attribute ids [top, shoes], accessory ids, embedding)
 IMAGES = {"red": ([0, -1], [], [1, 0, 0, 0, 0]), "blue": ([1, -1], [], [0, 1, 0, 0, 0]), "white": ([-1, 1], [], [0, 0, 1, 0, 0]),
           "black": ([-1, 0], [], [0, 0, 0, 1, 0]), "hat": ([-1, -1], [1], [0, 0, 0, 0, 1])}
@@ -92,7 +92,8 @@ class NativeRowTests(unittest.TestCase):
         self.assertEqual((found[13]["top"][0], found[13]["gt"][0]), ("img-red", "img-red"))  # a satisfied one
 
     def test_measurements_without_a_ranking_name_the_option_to_set(self):
-        measurements = RETRIEVAL.score_all(khai_rows(), [{"embedding": r["embedding"]} for r in khai_rows()], ScoringContext(resolved=RESOLVED))
+        measurements = RETRIEVAL.score_all(khai_rows(), [{"embedding": r["embedding"]} for r in khai_rows()],
+                                           ScoringContext(resolved=RESOLVED))
         with self.assertRaisesRegex(ValueError, "trace_depth"):
             pas_trace.measurement_predictions(measurements)
 
