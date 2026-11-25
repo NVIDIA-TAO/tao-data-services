@@ -105,8 +105,9 @@ class HybridSelection:
         self.vectors = np.stack(list(pool.values())) if pool else np.empty((0, 0))
         self.uncertainty = self.validate_evidence()
         self.candidates = {query_id: QueryCandidates() for query_id in self.queries}
-        reserved = math.ceil(policy.max_samples * policy.exploration_fraction)
-        self.retrieval_budget = policy.max_samples - reserved
+        # None: no limit (retrieval only; the params refuse exploration without a budget)
+        self.retrieval_budget = (math.inf if policy.max_samples is None
+                                 else policy.max_samples - math.ceil(policy.max_samples * policy.exploration_fraction))
         self.radii: list[float] = []
         self.matches: list[Match] = []
         self.used_ids: set[str] = set()
@@ -155,6 +156,8 @@ class HybridSelection:
             start = self.positions[ids[0]]
             block = slice(start, start + len(ids))
             self.max_query_similarity[block] = np.maximum(self.max_query_similarity[block], scores)
+            if self.retrieval_budget == 0:
+                continue  # Only novelty and duplicate checks need these scores in an exploration-only stage.
             neighbors = [
                 Neighbor(sample_id=sample_id, similarity=float(score))
                 for sample_id, score in zip(ids, scores, strict=True)
@@ -310,7 +313,7 @@ class HybridSelection:
             "selected": len(self.matches),
             "eligible_pool": len(self.sample_ids),
             "excluded": len(self.batch.candidates) - len(self.sample_ids),
-            "retrieval_budget": self.retrieval_budget,
+            "retrieval_budget": None if self.policy.max_samples is None else self.retrieval_budget,
             "retrieval_selected": retrieval_count,
             "exploration_selected": len(self.matches) - retrieval_count,
             "radii_attempted": self.radii,
@@ -325,7 +328,7 @@ class HybridSelection:
             "embedding_space": self.batch.embedding_space,
             "prediction_model_id": self.batch.prediction_model_id,
             "evidence_context_id": self.batch.evidence_context_id,
-            "underfilled": len(self.matches) < self.policy.max_samples,
+            "underfilled": self.policy.max_samples is not None and len(self.matches) < self.policy.max_samples,
             "limitation": "Uncertainty prioritizes inspection; it does not establish a hidden failure or training gain.",
         }
         evidence = {

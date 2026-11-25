@@ -7,7 +7,7 @@ import setuptools
 from release.python.utils import utils
 
 PACKAGE_LIST = [
-    "nvidia_tao_ds"
+    "nvidia_tao_ds", "tao_tmm"
 ]
 
 version_locals = utils.get_version_details()

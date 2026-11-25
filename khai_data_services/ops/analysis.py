@@ -2,9 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Gap analysis as a Job component (``TaskAnalyzer``).
 
-The ``analyze`` step runs this component on the saved per-sample measurements of a ``predict`` step, so no model is
-loaded, and returns the failure report that routing and mining consume (component contract ``analyzer``; the
-task-level part is the GapReport). The Job's gap-analysis method chooses how failures are found:
+The ``analyze`` step runs this component on the saved per-sample measurements of the round's evaluation (an
+``evaluate`` result's analysis request, whose records are its context's dataset rows joined with its predictions;
+a ``predict`` result's carries them inline), so no model is loaded, and returns the failure report that routing and
+mining consume (component contract ``analyzer``; the task-level part is the GapReport), with the method's whole report
+saved as ``provenance.report`` (the round's ``mine`` mines from it). The Job's gap-analysis method chooses how failures
+are found:
 
 - ``task_metrics``: the task's own GapAnalyzer (``khai_data_services.ops.tasks.<task>``, resolved through
   ``Task.gap_analyzer``); the task owns what a failure is.
@@ -15,12 +18,17 @@ task-level part is the GapReport). The Job's gap-analysis method chooses how fai
   model predicted); the attribute labels come from the model's ``gap_options.vocab_dir``; the VLM is shown the proxy
   images of the snapshot the request's context names (``AnalysisContext.snapshot``), staged with the Job.
 
+- ``deterministic_v2``: the lowest-AP queries of each dataset and difficulty and their attribute confusions, scored with
+  the evaluation's own vectors (``AnalysisContext.embeddings``); no model, no VLM.
+
 This module only runs the method, checks identities and records provenance.
 """
 from copy import deepcopy
 import hashlib
 from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
+
+import numpy as np
 
 from khai.op.documents import SCHEMA_VERSION
 from khai.core.cv.validation import digest
@@ -29,14 +37,17 @@ from khai.op.loader import validate
 from khai.core.cv.schema import kind_schemas
 from khai.core.cv.schema.packs import IMAGES_DIR
 from khai.core.cv.schema.reports import ANALYSIS_LIMITATIONS, RANKING_POLICY_ID
-from khai.core.cv.vocab import ComponentKind, Method, Module
+from khai.core.cv.vocab import ArtifactSchema, ComponentKind, Method, Module
 from khai.op import tasks
+from khai.op.components.data import read_rows
+from khai_data_services.ops.tasks import known_vectors
 from khai_data_services.ops.components.gap_analyzer import Evidence
 from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
 from khai_data_services.ops.methods.gap_analysis.deterministic import groups as deterministic_groups
 PACKAGE = Path(__file__).resolve().parent
 ASTRA_RANKING_POLICY_ID = "astra-attribute.v1"
 DETERMINISTIC_RANKING_POLICY_ID = "task-metrics.rank1-groups.v1"
+DETERMINISTIC_V2_RANKING_POLICY_ID = "deterministic-v2.confusion-groups.v1"
 ASTRA_VERDICTS = "astra_verdicts.jsonl"   # the VLM verdict cache of one analysis, in the Job's workspace
 
 
@@ -74,6 +85,38 @@ def deterministic_report(request, task, model_id, measurements, rows, choice):
     gap_options = request.get("options") or {}
     deterministic = {"rows": rows, "predictions": deterministic_groups.measurement_predictions(measurements),
                      "query_types": gap_options.get("query_types", ()),
+                     "identity": {"model": model_id, "task_profile": task.id, "protocol": task.protocol}}
+    return registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(deterministic, None)
+
+
+def analysis_records(request, context, task):
+    """The request's records: as given, else its context's dataset rows joined with the context's predictions (the
+    evaluation's per-row measurements, in dataset order). Raises ValueError when they do not cover each other."""
+    if request.get("records") is not None:
+        return request["records"]
+    proxy = request["context"]
+    rows = read_rows(context.artifacts.path(proxy["dataset"]))
+    measurements = context.artifacts.read_json(proxy["predictions"])
+    if len(rows) != len(measurements):
+        raise ValueError("The analysis context's predictions do not cover its dataset")
+    return [{"sample_id": task.sample_id(row), "row": row, "measurement": measurement}
+            for row, measurement in zip(rows, measurements)]
+
+
+def deterministic_v2_report(request, context, model_id, task, rows):
+    """The gap report of ``gap_analysis.deterministic_v2`` on ``rows``, scored with the vectors of the evaluation the
+    request is about (its context's ``embeddings``, one per row), so no model is loaded. Raises ValueError when the
+    context names no embeddings or they do not cover the rows."""
+    proxy = request["context"]
+    if proxy.get("embeddings") is None:
+        raise ValueError("gap_analysis.deterministic_v2 scores the proxy with the evaluation's embeddings, but the "
+                         "analysis context names none: evaluate with a model image that saves them")
+    vectors = np.load(context.artifacts.path(proxy["embeddings"]), allow_pickle=False)
+    if len(vectors) != len(rows):
+        raise ValueError(f"The proxy embeddings hold {len(vectors)} vectors for {len(rows)} rows")
+    choice = context.resolved.method(Module.GAP_ANALYSIS)
+    deterministic = {"rows": rows, "images": None, "vocab_dir": (request.get("options") or {}).get("vocab_dir"),
+                     "encode": known_vectors({task.sample_id(row): vector for row, vector in zip(rows, vectors)}),
                      "identity": {"model": model_id, "task_profile": task.id, "protocol": task.protocol}}
     return registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(deterministic, None)
 
@@ -123,12 +166,16 @@ class TaskAnalyzer:
         task = tasks.get(request["task_profile"])
         if "context" not in request or request["context"]["protocol"] != task.protocol:
             raise ValueError(f"analysis requires proxy context and protocol {task.protocol}")
-        rows = [record["row"] for record in request["records"]]
-        measurements = [record["measurement"] for record in request["records"]]
-        if [record["sample_id"] for record in request["records"]] != [task.sample_id(row) for row in rows]:
+        records = analysis_records(request, context, task)
+        rows = [record["row"] for record in records]
+        measurements = [record["measurement"] for record in records]
+        if [record["sample_id"] for record in records] != [task.sample_id(row) for row in rows]:
             raise ValueError("Analysis records must be keyed by the task's sample identity")
         choice = context.resolved.method(Module.GAP_ANALYSIS)
-        if choice.name == Method.ASTRA_ATTRIBUTE:
+        if choice.name == Method.DETERMINISTIC_V2:
+            report = deterministic_v2_report(request, context, self.model_id, task, rows)
+            policy = {"id": DETERMINISTIC_V2_RANKING_POLICY_ID}
+        elif choice.name == Method.ASTRA_ATTRIBUTE:
             report = astra_report(request, context, task, self.model_id, rows, measurements, choice)
             policy = {"id": ASTRA_RANKING_POLICY_ID, "minimum_support": choice.params["minimum_support"]}
         elif choice.name == Method.TASK_METRICS and deterministic_groups.applies(rows, measurements):
@@ -147,11 +194,13 @@ class TaskAnalyzer:
                                              "priority_score", "sample_ids", "rank")} for failure in report["failures"]]
         result = {"schema_version": SCHEMA_VERSION, "task_profile": task.id, "sample_count": report["sample_count"],
                   "context": deepcopy(request["context"]), "failures": failures, "hypotheses": [],
-                  "gap_report": {k: v for k, v in report.items() if k not in {"samples", "failures"}},
+                  "gap_report": {k: v for k, v in report.items() if k not in {"samples", "failures", "gaps"}},
                   "ranking_policy": {**policy, "description": report["ranking_policy"]},
                   "limitations": [*ANALYSIS_LIMITATIONS, *report["limitations"]],
                   "provenance": {"component_id": self.descriptor.id, "component_version": self.descriptor.version,
                                  "analyzer": report["analyzer"], "analyzer_version": report["analyzer_version"],
                                  "request_digest": digest(request), "implementation_digest": implementation_digest()}}
+        if context.artifacts is not None:  # in a Job: the method's whole report, which the round's mine mines from
+            result["provenance"]["report"] = context.artifacts.put_json(report, ArtifactSchema.JSON)
         validate(outputs, result, "failure report")
         return result

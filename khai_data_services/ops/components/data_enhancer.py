@@ -41,8 +41,10 @@ class RowSet:
 
 @dataclass(frozen=True)
 class MiningRequest:
-    """One mining round: the gap report whose failing proxy samples are the queries, the proxy and pool rows, the
-    mining policy and the pool sample ids to skip (already trained).
+    """One mining round: the gap report, the proxy and pool rows, the mining policy, the pool sample ids to skip
+    (already trained), the proxy samples to mine for (``seeds``: the ones the round routed to mining; None: the
+    report's failing samples) and the proxy rows' vectors in the model's own space when already computed
+    (``vectors``, by sample id; None: embedded here).
     """
 
     report: Mapping[str, Any]
@@ -50,6 +52,12 @@ class MiningRequest:
     pool: RowSet
     policy: Mapping[str, Any]
     exclude: Iterable[str] = ()
+    seeds: Iterable[str] | None = None
+    vectors: Mapping[str, np.ndarray] | None = None
+
+    def seed_ids(self, analyzer: Any) -> set[str]:
+        """The proxy samples to mine for: ``seeds``, else the report's failing samples (``analyzer.bad_sample_ids``)."""
+        return set(self.seeds) if self.seeds is not None else set(analyzer.bad_sample_ids(self.report))
 
 
 class DataEnhancer(Component):
@@ -102,12 +110,20 @@ class DataEnhancer(Component):
                                                             strict=True)}
         return {self.task.sample_id(row): vectors[key] for row, key in zip(rows, keys)}
 
-    def vectors(self, rows: Iterable[Row], image_root: str | Path, space: str | None) -> dict[str, np.ndarray]:
-        """Unit vectors in ``space``: this model's own embeddings, or the rows' precomputed ones in another space (a
-        row without an inline vector in that space raises ValueError).
+    def vectors(self, rows: Iterable[Row], image_root: str | Path, space: str | None,
+                known: Mapping[str, np.ndarray] | None = None) -> dict[str, np.ndarray]:
+        """Unit vectors in ``space``: this model's own embeddings (``known``: the rows' own-space vectors already
+        computed, by sample id; a row missing from it raises ValueError), or the rows' precomputed ones in another
+        space (a row without an inline vector in that space raises ValueError).
         """
         if space in (None, self.embedding_space()):
-            return self.embed(rows, image_root)
+            if known is None:
+                return self.embed(rows, image_root)
+            ids = [self.task.sample_id(row) for row in rows]
+            missing = sorted(set(ids) - set(known))
+            if missing:
+                raise ValueError(f"The proxy embeddings lack {len(missing)} mining seeds, e.g. {missing[0]}")
+            return {key: unit(known[key]) for key in ids}
         result = {}
         for row in rows:  # Precomputed vectors must be in the named space.
             if row.get("embedding_space") != space or not isinstance(row.get("embedding"), list):
@@ -120,7 +136,7 @@ class DataEnhancer(Component):
         ``{embedding_space, query_sample_ids, excluded_sample_ids, matches, rows}``. Mines with the Job's mining method,
         the policy's keys that name its params on top.
         """
-        failing = set(self.pack.gap_analyzer.bad_sample_ids(request.report))
+        failing = request.seed_ids(self.pack.gap_analyzer)
         queries = [row for row in request.proxy.rows if self.task.sample_id(row) in failing]
         excluded = set(request.exclude)
         available = [row for row in request.pool.rows if self.task.sample_id(row) not in excluded]
@@ -129,8 +145,9 @@ class DataEnhancer(Component):
         matches = []
         if queries and available:
             choice = self.resolved.method(Module.MINING).with_params(policy)
-            matches = neighbors(choice, self.vectors(queries, request.proxy.images, space),
-                                self.vectors(available, request.pool.images, space), self.config.get("device"))
+            seeds = self.vectors(queries, request.proxy.images, space, request.vectors)
+            matches = neighbors(choice, seeds, self.vectors(available, request.pool.images, space),
+                                self.config.get("device"))
         by_id = {self.task.sample_id(row): row for row in available}
         return {"embedding_space": space or self.embedding_space(), "query_sample_ids": sorted(failing),
                 "excluded_sample_ids": sorted(excluded), "matches": matches,

@@ -14,14 +14,16 @@ ops:
     stack: data
     started_by: [analyze]
     components: ["analyze.<model>.<task>"]   # the bound model's analyzer
-    inputs: [analysis_request]               # the request the common predict step produced, sent whole
+    inputs: [analysis_request]               # the kept checkpoint's evaluation's request (records by reference), sent whole
     outputs: [report]                        # the whole result is the gap report
-    methods: [astra_attribute, task_metrics]   # the analyzer component runs the Job's method. astra_attribute: PAS attribute groups
+    methods: [astra_attribute, deterministic_v2, task_metrics]   # the analyzer component runs the Job's method. astra_attribute: PAS attribute groups
                                                # verified by a VLM, from the measurements' ranking (trace_depth >= 1) and the proxy
                                                # images staged with the request (context.snapshot); also flows.analyze. task_metrics:
                                                # the keyword
                                                # attribute groups (dataset, query_type, attribute) ranked by each query's own
-                                               # Rank-1 from the measurements' ranking (trace_depth >= 1), no VLM (needs a ranking and captions, else the task's own gap analyzer)
+                                               # Rank-1 from the measurements' ranking (trace_depth >= 1), no VLM (needs a ranking and captions, else the task's own gap analyzer).
+                                               # deterministic_v2: the lowest-AP queries and their attribute confusions, scored with the
+                                               # evaluation's embeddings (context.embeddings), no model
   - name: check_embeddings
     summary: Before any Job, check every query and pool sample has an embedding in the policy's space.
     stack: data
@@ -35,6 +37,7 @@ ops:
     stack: data
     started_by: [mine]
     components: [select.annotated.embedding-neighbors, "mine.<model>"]   # neighbour selector, or hybrid mining
-    inputs: [schema_version, report, routing, checkpoint, proxy, pool, heldout, configuration, exclude]
+    inputs: [schema_version, report, routing, embeddings, checkpoint, proxy, pool, heldout, configuration, exclude]
     outputs: [count, sample_ids]
-    methods: [hybrid_mining, knn_embedding]
+    methods: [deterministic_v2, hybrid_mining, knn_embedding]   # from the round's analysis: the gap report, the routed seeds
+                                                                # and the evaluation's proxy embeddings (no second analysis)

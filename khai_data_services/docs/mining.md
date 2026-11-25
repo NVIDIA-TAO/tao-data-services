@@ -1,8 +1,6 @@
-# Mining with SigLIP2 and PAS
+# Image mining with SigLIP2
 
-Mining combines two acquisition strategies: retrieve neighbors of known failures,
-and explore uncertainty across the eligible pool. It returns samples for review
-or training; uncertainty does not establish that a sample is a model failure.
+Generic image mining retrieves neighbors of failure seeds and can reserve part of the budget for uncertainty-based exploration. In a DEFT round the seeds are the proxy samples the route step sent to mining (the mine request's `routing`) and their vectors are the analyzed evaluation's (`embeddings`), so only the pool is encoded; without them the native `mine` flow analyzes the proxy itself and seeds from its failing samples. `max_samples` null (the default) means no limit; hybrid exploration needs a limit. For NV PAS data, the `deterministic_v2` gap analysis and mining use the task's metadata and caption retrieval rules. [NV PAS mining and DEFT replay](tasks/embedding/retrieval/pas.md)
 
 ## Ownership and layout
 
@@ -13,14 +11,14 @@ khai/core/cv/
   config/models/siglip2/mining.py     # prompt groups/bank; PAS inherits these
   defaults.py                        # composition-root method defaults
 
-khai/op/_data/methods/mining/
+khai_data_services/ops/methods/mining/
   base.py                            # MiningMethod and local embedding buffers
   knn_embedding.py                    # legacy KNN strategy and chunked cosine search
   uncertainty.py                     # uncertainty signals and exploration ranking
-  hybrid.py                          # shared-budget retrieval/exploration strategy
+  hybrid.py                          # generic retrieval and pool-wide uncertainty selection
   utils.py                           # embedding math and identity/exclusion screening
 
-khai/op/models/siglip2/
+SigLIP2 model pack
   scripts/mining.py                   # staged-image composition and model encoder
   scripts/enhance.py                  # native mine operation dispatch
   utils/mining_scoring.py             # image/text prompt scoring
@@ -59,7 +57,7 @@ one budget. There is no second registry or PAS-specific copy of these strategies
    counts and candidate-truncation information in the result.
 
 When `exploration_fraction` is zero, mining needs no prompt bank and performs no
-text inference or view scoring. Positive exploration requires evidence for every
+prompt-bank inference or view scoring on the image-only path. Positive exploration requires evidence for every
 eligible candidate. It also works without failure seeds through the Python API.
 
 ## Prediction uncertainty
@@ -139,7 +137,7 @@ a task-specific prompt bank. Both `siglip2` and `siglip2-pas` accept this sectio
 normal inference/training stays independent of it, with `prompts: null` by default.
 
 ```bash
-khai-op mine --model siglip2-pas --checkpoint /staged/pas.ckpt \
+khai-op mine --model siglip2 --checkpoint /staged/siglip2.ckpt \
   --config config.json --values values.json \
   --data proxy.jsonl --images /staged/proxy \
   --pool pool.jsonl --pool-images /staged/pool --output out/
@@ -152,7 +150,7 @@ images and views must stay within the supplied image root. `--exclude` supplies 
 JSON list of previously acquired sample IDs. Unit/hash exclusion sets are available
 through `ImageMiningRequest` in the Python API.
 
-For hybrid mining, `--top-k` overrides `neighbors_per_query`,
+For generic image-only hybrid mining, `--top-k` overrides `neighbors_per_query`,
 `--similarity-threshold` overrides `min_similarity`, and `--max-samples` overrides
 the total budget. Other params come from the resolved values file. Hybrid image
 mining rejects `--embedding-space`; use prepared buffers for cached embeddings.

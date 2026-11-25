@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""The ``GapAnalyzer`` base and a task's analyzer, and the ``DataEnhancer`` base's embedding, exercised with a bare
-pack on CPU."""
+"""The ``GapAnalyzer`` base and a task's analyzer, and the ``DataEnhancer`` base's embedding and mining, exercised with
+a bare pack on CPU."""
 import json
 from pathlib import Path
 import tempfile
@@ -13,7 +13,7 @@ from khai.core.cv.container import CANCEL_FILE, PROGRESS_FILE
 from khai.core.errors import ValidationError
 from khai.op.progress import Cancelled, Pace, Progress, active
 from khai.op.vectors import unit
-from khai_data_services.ops.components.data_enhancer import EMBED_PHASE, DataEnhancer
+from khai_data_services.ops.components.data_enhancer import EMBED_PHASE, DataEnhancer, MiningRequest, RowSet
 from khai_data_services.ops.components.gap_analyzer import Evidence, GapAnalyzer
 from khai_data_services.ops.tasks.segmentation.referring.gap_analyzer import ReferringGapAnalyzer
 from support import ProbePack, resolved
@@ -159,6 +159,38 @@ class DataEnhancerEmbedTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             Short(job_pack(), size=2).embed([expression(1, 0), expression(2, 0)], ".")
+
+
+class DataEnhancerMineTests(unittest.TestCase):
+    POLICY = {"top_k": 1, "max_samples": None, "similarity_threshold": -1.0}
+
+    def setUp(self):
+        self.enhancer = RowEnhancer(job_pack())
+        self.proxy = [expression(1, 0), expression(2, 0), expression(3, 0)]
+        self.pool = [expression(1, 1), expression(3, 1)]
+        self.ids = [self.enhancer.task.sample_id(row) for row in self.proxy]
+        # every proxy sample failed; the round routed only the last one to mining
+        self.report = {"samples": [{"sample_id": key, "hardness": 1.0, "bad": True} for key in self.ids]}
+
+    def mine(self, **given):
+        request = MiningRequest(self.report, RowSet(self.proxy, "."), RowSet(self.pool, "."), self.POLICY, (), **given)
+        return self.enhancer.mine(request)
+
+    def test_the_routed_seeds_with_their_known_vectors_are_mined_and_only_the_pool_is_embedded(self):
+        known = {self.ids[2]: np.array([3.0, 1.0])}
+        result = self.mine(seeds=[self.ids[2]], vectors=known)
+        self.assertEqual(result["query_sample_ids"], [self.ids[2]])
+        self.assertEqual([m["query_sample_id"] for m in result["matches"]], [self.ids[2]])
+        self.assertEqual(self.enhancer.embedded, self.pool)   # the seed's vector was known
+
+    def test_without_seeds_every_failing_sample_is_a_seed_and_embedded(self):
+        result = self.mine()
+        self.assertEqual(result["query_sample_ids"], sorted(self.ids))
+        self.assertEqual(len(self.enhancer.embedded), len(self.proxy) + len(self.pool))
+
+    def test_a_seed_missing_from_the_known_vectors_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "lack 1 mining seeds"):
+            self.mine(seeds=self.ids[1:], vectors={self.ids[2]: np.array([3.0, 1.0])})
 
 
 if __name__ == "__main__":
