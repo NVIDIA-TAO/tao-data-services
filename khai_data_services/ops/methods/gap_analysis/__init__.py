@@ -6,6 +6,7 @@ Methods (one file each, registered by name):
 
 * ``task_metrics``  Failure kinds and slices from the task's own metrics and gap analyzer.  (skeleton)
 * ``astra_attribute``  Attribute-group failures ranked by impact and verified by a VLM (Astra).
+* ``deterministic_v2``  Lowest-AP queries and their attribute confusions, scored with the model (the task's package).
 
 Planned, add one file each when needed:
 
@@ -15,5 +16,6 @@ Planned, add one file each when needed:
 from khai_data_services.ops.methods.gap_analysis.astra.astra_attribute import AstraAttribute
 from khai_data_services.ops.methods.gap_analysis.base import GapAnalysisMethod
 from khai_data_services.ops.methods.gap_analysis.deterministic.task_metrics import TaskMetrics
+from khai_data_services.ops.methods.gap_analysis.deterministic_v2 import DeterministicV2
 
-__all__ = ["AstraAttribute", "GapAnalysisMethod", "TaskMetrics"]
+__all__ = ["AstraAttribute", "DeterministicV2", "GapAnalysisMethod", "TaskMetrics"]

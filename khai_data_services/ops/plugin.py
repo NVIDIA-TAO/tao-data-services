@@ -55,5 +55,6 @@ PLUGIN = StackPlugin(
     register=_register,
     shared_sources=(
         _ROOT / "components", _ROOT / "flows.py", _ROOT / "mine.py", _ROOT / "mining.py",
-        _ROOT / "pool.py", _ROOT / "services.py"),
+        _ROOT / "pool.py", _ROOT / "services.py", _ROOT / "methods" / "mining",
+        _ROOT / "tasks" / "embedding" / "retrieval" / "pas", _ROOT / "tmm"),
 )

@@ -26,8 +26,8 @@ from pathlib import Path
 from typing import Final
 
 import cudf
-import cuml.neighbors
 import pandas as pd
+from tao_tmm import cuml_neighbors
 
 from nvidia_tao_ds.config.mining.tmm.nearest_neighbors import NearestNeighborsConfig
 from nvidia_tao_ds.core.hydra.hydra_runner import hydra_runner
@@ -99,9 +99,7 @@ def main(cfg: NearestNeighborsConfig):
 
     # -- GPU k-NN: fit on source, query with targets.
     logger.info("Performing k-NN search (metric=%s, k=%d)...", knn_metric, topn)
-    knn = cuml.neighbors.NearestNeighbors(n_neighbors=topn, metric=knn_metric)
-    knn.fit(source_embeddings)
-    distances, indices = knn.kneighbors(target_embeddings)
+    distances, indices = cuml_neighbors(source_embeddings, target_embeddings, topn, metric=knn_metric)
     logger.info("k-NN search completed!")
 
     # -- Collect mined filepaths, optionally filtering label mismatches.

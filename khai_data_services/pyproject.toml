@@ -9,7 +9,7 @@ description = "KHAI data gear ops: gap analysis, mining, augmentation, generatio
 readme = "README.md"
 requires-python = ">=3.10"
 # khai 0.1.0.dev5 holds the data gear's rules this repository no longer carries.
-dependencies = ["khai>=0.1.0.dev5,<0.2"]
+dependencies = ["khai>=0.1.0.dev5,<0.2", "numpy>=1.24"]
 
 [project.optional-dependencies]
 ops = ["khai[op]>=0.1.0.dev5,<0.2", "Pillow>=10,<13"]   # Pillow: images for the VLM (Astra), importers, generation
@@ -23,6 +23,7 @@ data = "khai_data_services.ops.plugin:PLUGIN"
 
 [tool.setuptools.package-data]
 khai_data_services = ["skills/**/*"]
+"khai_data_services.ops.tasks.embedding.retrieval.pas" = ["attribute_vocab.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
