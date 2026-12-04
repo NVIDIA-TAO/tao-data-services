@@ -1,6 +1,6 @@
 [submodule "tao-core"]
 	path = tao-core
-	url = https://gitlab-master.nvidia.com/khai/tao-khai.git
+	url = https://github.com/NVIDIA-TAO/tao-core.git
 	branch = khai
 [submodule "tao-pytorch"]
 	path = tao-pytorch
