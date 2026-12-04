@@ -1,4 +1,4 @@
-# AGENTS.md — khai_data_services (GitLab khai/tao-data-services)
+# AGENTS.md — khai_data_services (GitHub NVIDIA-TAO/tao-data-services)
 
 ## Repository responsibility
 
