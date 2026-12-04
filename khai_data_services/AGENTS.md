@@ -38,3 +38,8 @@ Title `[KHAI-<id>][<Type>] <imperative title>`, `git commit -s`, no `Co-Authored
 the suites (no PyTorch); `make lint` runs lint-imports; `make wheels` builds the wheels in place, from the
 checkout (with uv, or `python3.12` and pip when uv is missing); `make image` builds the container from the
 `dist/` wheels and fails unless every module imports in it (`make image-check` checks an image alone).
+
+## Licences
+
+- Every `.py` and `.sh` file starts with the SPDX header (`# SPDX-FileCopyrightText: Copyright (c) <year> NVIDIA CORPORATION & AFFILIATES. All rights reserved.` and `# SPDX-License-Identifier: Apache-2.0`), after any shebang. Files with their own third-party or full-text licence header keep it.
+- Add a third-party dependency only if it is under Apache-2.0, MIT or BSD; ask before adding one under any other licence.
