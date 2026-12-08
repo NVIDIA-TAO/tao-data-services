@@ -35,7 +35,7 @@ class AnnotatedNeighborSelector:
         report, routing, config = request["report"], request["routing"], request["configuration"]
         proxy = dataset_rows(artifacts, request["proxy"], Role.PROXY)
         pool = dataset_rows(artifacts, request["pool"], Role.MINING_POOL)
-        require_disjoint(proxy, pool)
+        require_disjoint(proxy, pool, roles=(Role.PROXY, Role.MINING_POOL))
         if any(is_pas(list(rows.values())[:1]) for rows in (proxy[1], pool[1])):
             raise ValueError("PAS DEFT needs checkpoint-bound validation image/text and training caption embeddings. "
                              "Use the bound SigLIP2 mine operation or run "
@@ -44,8 +44,8 @@ class AnnotatedNeighborSelector:
             data = dataset_rows(artifacts, heldout)
             if data[0]["role"] not in {Role.PROXY, Role.BENCHMARK}:
                 raise ValueError("Held-out references require validation or benchmark role")
-            require_disjoint(pool, data)
-            require_disjoint(proxy, data)
+            require_disjoint(pool, data, roles=(Role.MINING_POOL, data[0].get("role")))
+            require_disjoint(proxy, data, roles=(Role.PROXY, data[0].get("role")))
         if report["context"]["dataset"] != proxy[0]["files"][proxy[0]["manifest"]]:
             raise ValueError("Failure evidence is from a different proxy snapshot")
         profiles = get_format(pool[0]["format"]).task_profiles
