@@ -29,8 +29,8 @@ from khai.core.cv.vocab import ArtifactSchema, DataLayout, ErrorCode, Operation,
 from khai.core.errors import ValidationError
 from khai.op.components.data import read_jsonl
 from khai.op.datasets import (
-    Artifacts, DatasetFormat, DatasetKind, Snapshot, _canonical, _embedding_file, dataset_index, get_format,
-    load_embeddings, require_disjoint,
+    Artifacts, DatasetFormat, DatasetKind, DatasetOverlap, Snapshot, _canonical, _embedding_file,
+    dataset_index, get_format, load_embeddings, require_disjoint,
 )
 from khai.op.documents import SCHEMA_VERSION
 from khai.op.resolved import Resolved
@@ -185,13 +185,33 @@ def _check_disjoint(options: Mapping[str, Any], artifacts: Any) -> dict[str, Any
         if options.get("format") is not None and snapshots[role][0]["format"] != options["format"]:
             raise ValidationError(ErrorCode.INCOMPATIBLE_DATASET.value, f"Dataset {role} is {snapshots[role][0]['format']}, not {options['format']}",
                                   {"path": ["datasets", role]})
-    ordered = list(snapshots.values())
-    for index, left in enumerate(ordered):
-        for right in ordered[index + 1:]:
+    ordered = list(snapshots.items())
+    overlaps = []
+    for index, (left_role, left) in enumerate(ordered):
+        for right_role, right in ordered[index + 1:]:
             try:
-                require_disjoint(left, right)
+                require_disjoint(left, right, roles=(left_role, right_role))
+            except DatasetOverlap as error:
+                overlaps.append(error)
             except ValueError as error:
                 raise ValidationError(ErrorCode.ROLE_OVERLAP.value, str(error), {"path": ["datasets"]})
+    if overlaps:
+        raise ValidationError(
+            ErrorCode.ROLE_OVERLAP.value,
+            "; ".join(str(error) for error in overlaps),
+            {
+                "path": ["datasets"],
+                "overlaps": [
+                    {
+                        "roles": list(error.roles),
+                        "samples": error.samples,
+                        "images": error.images,
+                        "examples": error.examples,
+                    }
+                    for error in overlaps
+                ],
+            },
+        )
     return {role: profile_rows(artifacts, snapshot) for role, snapshot in snapshots.items()}
 
 
