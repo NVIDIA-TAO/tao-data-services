@@ -43,11 +43,11 @@ class MineOp(ModelOperation):
         request, artifacts = call.request, call.artifacts
         proxy = dataset_rows(artifacts, request["proxy"], Role.PROXY)
         pool = dataset_rows(artifacts, request["pool"], Role.MINING_POOL)
-        require_disjoint(proxy, pool)
+        require_disjoint(proxy, pool, roles=(Role.PROXY, Role.MINING_POOL))
         for heldout in request.get("heldout", ()):
             data = dataset_rows(artifacts, heldout)
-            require_disjoint(pool, data)
-            require_disjoint(proxy, data)
+            require_disjoint(pool, data, roles=(Role.MINING_POOL, data[0].get("role")))
+            require_disjoint(proxy, data, roles=(Role.PROXY, data[0].get("role")))
         excluded = sorted({key for previous in request.get("exclude", ()) for key in previous})
         if set(excluded) - set(pool[1]):
             raise ValueError("Excluded samples reference another mining pool")
