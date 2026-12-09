@@ -73,7 +73,7 @@ class FakeClient:
 
     def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id):
         FakeClient.calls_made += 1
-        return [{"a": not claim.startswith("shoes"), "b": False} for claim in claims]
+        return [{"a": not claim.startswith("shoes"), "b": False, "reason": f"checked {claim}", "issue": "clear"} for claim in claims]
 
 
 class StatisticsTests(unittest.TestCase):
@@ -153,6 +153,23 @@ class MethodTests(unittest.TestCase):
             report = self.run_method({**PARAMS, "verify": True, "min_confirm": 0.5})
         self.assertEqual([f["slice"] for f in report["failures"]], ["top=red"])   # shoes: the VLM never saw it in the reference
         self.assertEqual(report["summary"]["vlm"]["planned_calls"], FakeClient.calls_made)
+
+    def test_the_report_carries_one_detailed_row_per_checked_claim(self):
+        with mock.patch.object(astra, "AstraClient", FakeClient):
+            report = self.run_method({**PARAMS, "verify": True, "min_confirm": 0.5})
+        rows = report["verdicts_detailed"]
+        self.assertTrue(rows)
+        self.assertEqual(set(rows[0]), {"group", "caption", "cause", "a", "b", "reason", "issue", "reference_image", "retrieved_image"})
+        by_group = {row["group"]: row for row in rows}
+        self.assertEqual((by_group["top=red"]["cause"], by_group["top=red"]["reference_image"], by_group["top=red"]["retrieved_image"]),
+                         ("model_error", "red.jpg", "blue.jpg"))
+        self.assertEqual((by_group["shoes=black"]["cause"], by_group["top=red"]["reason"], by_group["top=red"]["issue"]),
+                         ("reference_label", "checked top: red", "clear"))
+        self.assertEqual(self.run_method(PARAMS)["verdicts_detailed"], [])   # no VLM, nothing checked
+
+    def test_cause_of_the_two_answers(self):
+        self.assertEqual([astra.cause_of(*pair) for pair in ((True, False), (True, True), (False, True), (False, False), (None, True), (True, None))],
+                         ["model_error", "retrieved_label", "reference_label", "reference_label", "unverifiable", "unverifiable"])
 
     def test_target_rows_caps_the_report(self):
         report = self.run_method({**PARAMS, "target_rows": 6, "rows_per_group": 4})
@@ -255,6 +272,21 @@ class FlowTests(unittest.TestCase):
             report = json.loads((output / flows.GAP_REPORT).read_text())
         self.assertEqual((result["count"], [f["slice"] for f in report["failures"]]), (12, ["top=red", "shoes=black"]))
 
+    def test_analyze_always_writes_the_detailed_verdicts_file(self):
+        from khai_data_services.ops import flows
+        with tempfile.TemporaryDirectory() as folder:
+            pairs, _ = pas_dataset(folder)
+            manifest, output = Path(folder) / "rows.jsonl", Path(folder) / "out"
+            manifest.write_text("".join(json.dumps(row) + "\n" for row in pairs))
+            output.mkdir()
+            job = {"dataset": {"manifest": str(manifest), "images": folder},
+                   "options": {"gap_options": {"trace": str(Path(folder) / "pas_per_query.json"), "vocab_dir": folder, "query_types": ["hard"]}}}
+            flows.analyze(self.pack(PARAMS), job, output)
+            report = json.loads((output / flows.GAP_REPORT).read_text())
+            self.assertTrue((output / flows.ASTRA_VERDICTS_DETAILED).is_file())   # verify is off here: an empty file
+            self.assertEqual((output / flows.ASTRA_VERDICTS_DETAILED).read_text(), "")
+            self.assertNotIn("verdicts_detailed", report)
+
     def test_the_vocabulary_is_required(self):
         from khai_data_services.ops import flows
         with tempfile.TemporaryDirectory() as folder:
@@ -267,8 +299,15 @@ class FlowTests(unittest.TestCase):
 class ClientTests(unittest.TestCase):
     def test_parse_verdicts_leaves_malformed_answers_undecided(self):
         self.assertEqual(parse_verdicts('{"claims": [{"id": 2, "a": true, "b": "no"}]}', 2),
-                         [{"a": None, "b": None}, {"a": True, "b": None}])
-        self.assertEqual(parse_verdicts("not json", 1), [{"a": None, "b": None}])
+                         [{"a": None, "b": None, "reason": "", "issue": "other"}, {"a": True, "b": None, "reason": "", "issue": "other"}])
+        self.assertEqual(parse_verdicts("not json", 1), [{"a": None, "b": None, "reason": "", "issue": "other"}])
+
+    def test_parse_verdicts_keeps_the_reason_and_a_known_issue(self):
+        text = json.dumps({"claims": [{"id": 1, "a": True, "b": False, "reason": " dark blue vs light grey ", "issue": "low_quality"},
+                                      {"id": 2, "a": True, "b": True, "reason": "x" * 900, "issue": "weird"}]})
+        first, second = parse_verdicts(text, 2)
+        self.assertEqual((first["reason"], first["issue"]), ("dark blue vs light grey", "low_quality"))
+        self.assertEqual((len(second["reason"]), second["issue"]), (400, "other"))
 
     def test_cache_is_reused_and_the_key_never_stored(self):
         params = {**PARAMS, "api_key_env": "ASTRA_TEST_KEY"}
@@ -279,7 +318,7 @@ class ClientTests(unittest.TestCase):
             with mock.patch.object(AstraClient, "_post", return_value=payload), mock.patch("khai_data_services.ops.methods.gap_analysis.astra.astra_client.image_data_url", return_value="data:"):
                 first = client.verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b")
             again = AstraClient(params, cache, api_key="secret-key").verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b")
-            self.assertEqual((first, again), ([{"a": True, "b": False}], [{"a": True, "b": False}]))
+            self.assertEqual((first, again), ([{"a": True, "b": False, "reason": "", "issue": "other"}], [{"a": True, "b": False, "reason": "", "issue": "other"}]))
             self.assertNotIn("secret-key", cache.read_text())
             self.assertEqual(len(cache.read_text().splitlines()), 1)
 
@@ -305,12 +344,12 @@ class ClientTests(unittest.TestCase):
 
     def test_a_rate_limited_call_waits_the_endpoints_retry_after_then_succeeds(self):
         verdicts, sleeps, logs = self._client_calls(http_error(429, {"Retry-After": "7"}), ANSWER)
-        self.assertEqual((verdicts, sleeps), ([{"a": True, "b": False}], [7.0]))
+        self.assertEqual((verdicts, sleeps), ([{"a": True, "b": False, "reason": "", "issue": "other"}], [7.0]))
         self.assertIn("got HTTP 429: retry 1 of 5 in 7.0 s (Retry-After)", logs[0])
 
     def test_without_a_retry_after_the_wait_doubles(self):
         verdicts, sleeps, _ = self._client_calls(http_error(503), http_error(429), http_error(502), ANSWER)
-        self.assertEqual((verdicts, sleeps), ([{"a": True, "b": False}], [1.0, 2.0, 4.0]))
+        self.assertEqual((verdicts, sleeps), ([{"a": True, "b": False, "reason": "", "issue": "other"}], [1.0, 2.0, 4.0]))
 
     def test_a_call_still_rate_limited_after_five_retries_raises_rate_limited(self):
         error, sleeps, logs = self._client_calls(*(http_error(429) for _ in range(6)))
@@ -349,7 +388,7 @@ class ClientTests(unittest.TestCase):
         with mock.patch.object(astra_client.urllib.request, "urlopen", urlopen), \
                 mock.patch.object(astra_client, "image_data_url", return_value="data:"):
             for client in (AstraClient(keyless), AstraClient(keyless, api_key="secret-key")):
-                self.assertEqual(client.verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b"), [{"a": True, "b": False}])
+                self.assertEqual(client.verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b"), [{"a": True, "b": False, "reason": "", "issue": "other"}])
         self.assertEqual(sent, [None, "Bearer secret-key"])
 
     def test_each_image_names_its_detail(self):

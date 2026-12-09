@@ -33,6 +33,9 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
+PROMPT_VERSION = "detailed-v1"   # part of the cache key: a verdict cached without a reason is never reused
+ISSUES = ("clear", "ambiguous_value", "occluded_or_small", "low_quality", "other")
+MAX_REASON_CHARS = 400
 PROMPT = """You are checking a person-retrieval result.
 
 Description of the person we were searching for:
@@ -44,12 +47,19 @@ Image B is the photo that a retrieval model returned as its best match.
 For each numbered claim below, decide whether it is clearly visible and true in
 Image A and in Image B. Answer true or false. Answer null only if the image does
 not let you tell (for example the body part is not visible or too small).
+Also give, for that claim only:
+- reason: one or two short sentences (at most 40 words): what you see in each image
+  for this attribute, and why the model may have confused them.
+- issue: the main difficulty, exactly one of "clear" (easy to judge), "ambiguous_value"
+  (borderline, for example similar colours or an unclear category), "occluded_or_small"
+  (the body part is hidden, cropped or tiny), "low_quality" (blur, dark, overexposed,
+  low resolution), "other".
 
 Claims:
 {claims}
 
 Reply with JSON only, no other text, in exactly this shape:
-{{"claims": [{{"id": 1, "a": true, "b": false}}]}}
+{{"claims": [{{"id": 1, "a": true, "b": false, "reason": "...", "issue": "clear"}}]}}
 """
 RETRY_STATUS = (408, 409, 429, 500, 502, 503, 504)   # other 4xx will not fix themselves
 RATE_LIMITED_STATUS = 429
@@ -122,11 +132,12 @@ def extract_text(payload: Mapping[str, Any]) -> str:
     return "".join(parts)
 
 
-def parse_verdicts(text: str, count: int) -> list[dict[str, bool | None]]:
-    """One ``{"a", "b"}`` per claim (1-based ids in the reply). A malformed answer is ``None``, so it is left out of the
-    statistics instead of counting as a confirmation.
+def parse_verdicts(text: str, count: int) -> list[dict[str, bool | str | None]]:
+    """One ``{"a", "b", "reason", "issue"}`` per claim (1-based ids in the reply). ``a`` and ``b`` are ``None`` for a
+    malformed answer, so it is left out of the statistics instead of counting as a confirmation; ``reason`` is ``""`` and
+    ``issue`` ``"other"`` when the reply has none (or an issue outside ``ISSUES``).
     """
-    verdicts = [{"a": None, "b": None} for _ in range(count)]
+    verdicts = [{"a": None, "b": None, "reason": "", "issue": "other"} for _ in range(count)]
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end <= start:
         return verdicts
@@ -140,7 +151,10 @@ def parse_verdicts(text: str, count: int) -> list[dict[str, bool | None]]:
         except (AttributeError, TypeError, ValueError):
             continue
         if 0 <= index < count:
-            verdicts[index] = {key: item[key] if isinstance(item.get(key), bool) else None for key in ("a", "b")}
+            reason, issue = item.get("reason"), item.get("issue")
+            verdicts[index] = {**{key: item[key] if isinstance(item.get(key), bool) else None for key in ("a", "b")},
+                               "reason": reason.strip()[:MAX_REASON_CHARS] if isinstance(reason, str) else "",
+                               "issue": issue if issue in ISSUES else "other"}
     return verdicts
 
 
@@ -184,7 +198,7 @@ class AstraClient:
 
     def cache_key(self, caption: str, claims: Sequence[str], reference_id: str, retrieved_id: str) -> str:
         """A stable key of the inputs (the model name included, the API key excluded)."""
-        blob = json.dumps([self.model, caption, list(claims), reference_id, retrieved_id], ensure_ascii=False)
+        blob = json.dumps([self.model, PROMPT_VERSION, caption, list(claims), reference_id, retrieved_id], ensure_ascii=False)
         return hashlib.sha1(blob.encode("utf-8")).hexdigest()
 
     @staticmethod
@@ -204,8 +218,8 @@ class AstraClient:
             return json.loads(response.read().decode("utf-8"))
 
     def verify(self, caption: str, claims: Sequence[str], reference_image: str, retrieved_image: str,
-               reference_id: str, retrieved_id: str, max_retries: int = MAX_RETRIES) -> list[dict[str, bool | None]]:
-        """One ``{"a", "b"}`` per claim: ``a`` = the claim holds in the reference image, ``b`` = in the retrieved one. A failed
+               reference_id: str, retrieved_id: str, max_retries: int = MAX_RETRIES) -> list[dict[str, bool | str | None]]:
+        """One ``{"a", "b", "reason", "issue"}`` per claim: ``a`` = the claim holds in the reference image, ``b`` = in the retrieved one. A failed
         call is retried as the module docstring says; ``AstraRateLimited`` when it is still rate-limited after
         ``max_retries`` retries, ``AstraError`` for any other failure that ends them."""
         key = self.cache_key(caption, claims, reference_id, retrieved_id)
@@ -227,7 +241,7 @@ class AstraClient:
                 self._append([{"key": key, "caption": caption, "claims": list(claims), "verdicts": verdicts}])
         return verdicts
 
-    def _call(self, body: Mapping[str, Any], count: int, pair: str, max_retries: int) -> list[dict[str, bool | None]]:
+    def _call(self, body: Mapping[str, Any], count: int, pair: str, max_retries: int) -> list[dict[str, bool | str | None]]:
         """The ``count`` verdicts of one request (``pair`` names it in the log), retried as the module docstring says."""
         retry = 0
         while True:
