@@ -17,6 +17,7 @@ from khai.core.cv.validation import atomic_json
 from khai.core.cv.vocab import Method, Module
 from khai.op import registry
 from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
+from khai_data_services.ops.methods.gap_analysis.astra.astra_attribute import VERDICTS_DETAILED_KEY
 from khai_data_services.ops.methods.gap_analysis.deterministic import groups as deterministic_groups
 from khai_data_services.ops.components.data_enhancer import MiningRequest, RowSet
 from khai.op.components.data import read_rows, write_jsonl
@@ -45,6 +46,7 @@ Flow = Callable[[ModelPack, Job, Path], dict[str, Any]]
 # job's mining method params (``options.methods.mining``).
 MINE_POLICY = tuple(name for name in SelectionPolicy.model_fields if name != "embedding_space")
 ASTRA_VERDICTS = "astra_verdicts.jsonl"   # the VLM verdict cache of an ``astra_attribute`` analysis (output folder)
+ASTRA_VERDICTS_DETAILED = "astra_verdicts_detailed.jsonl"   # one line per VLM-checked claim, with its reason (output folder)
 
 
 def _astra_report(pack: ModelPack, job: Job, choice: Any, rows: list[dict[str, Any]], measurements: list[dict[str, Any]],
@@ -73,7 +75,11 @@ def _astra_report(pack: ModelPack, job: Job, choice: Any, rows: list[dict[str, A
                "cache_path": output / ASTRA_VERDICTS if output else None,
                "identity": {"model": analyzer.model_id, "task_profile": analyzer.pack.manifest["tasks"][0],
                             "protocol": analyzer.task.protocol}}
-    return registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(request, None)
+    report = registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(request, None)
+    detailed = report.pop(VERDICTS_DETAILED_KEY, [])   # not part of the gap report: its own file, every run
+    if output:
+        write_jsonl(output / ASTRA_VERDICTS_DETAILED, detailed)
+    return report
 
 
 def _deterministic_report(pack: ModelPack, choice: Any, rows: list[dict[str, Any]], measurements: list[dict[str, Any]],

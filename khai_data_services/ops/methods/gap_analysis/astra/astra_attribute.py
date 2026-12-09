@@ -47,6 +47,7 @@ LOG = logging.getLogger(__name__)
 Group = tuple[str, str]                     # (attribute name, value)
 QueryKey = tuple[str, str, str]             # (dataset, query type, caption)
 FAILURE_KIND = "attribute.violation"
+VERDICTS_DETAILED_KEY = "verdicts_detailed"   # the report's per-claim VLM rows; the analyze flow moves them to their own file
 MAX_CLAIMS_PER_CALL = 8
 RANKING_POLICY = ("astra-attribute: (excess) violations x VLM confirmation rate, shrunk towards a prior; ties by queries "
                   "asking for the group, then label")
@@ -66,6 +67,17 @@ def label(group: Group) -> str:
 def claim(group: Group) -> str:
     """The plain-English claim shown to the VLM."""
     return f"{group[0]}: {group[1]}"
+
+
+def cause_of(a: bool | None, b: bool | None) -> str:
+    """The cause class of one checked failure from the VLM's two answers: ``unverifiable`` when either is unknown (hidden,
+    tiny or too poor to judge), ``reference_label`` when the reference image does not show the claim (the query label is
+    doubtful), ``retrieved_label`` when the retrieved image shows it too (review the metadata), else ``model_error``."""
+    if a is None or b is None:
+        return "unverifiable"
+    if a is False:
+        return "reference_label"
+    return "retrieved_label" if b else "model_error"
 
 
 def requested_groups(row: Mapping[str, Any]) -> list[Group]:
@@ -148,8 +160,10 @@ def plan_calls(records: Sequence[Mapping[str, Any]], candidates: Sequence[Group]
 
 
 def run_verification(client: AstraClient, planned: Sequence[Mapping[str, Any]], images: Mapping[str, Mapping[str, Any]],
-                     image_dir: str, workers: int) -> dict[Group, dict[str, int]]:
-    """Ask the VLM about each planned query; ``{group: {"decided", "confirmed"}}``. The first call runs alone, so an
+                     image_dir: str, workers: int, detailed: list[dict[str, Any]] | None = None) -> dict[Group, dict[str, int]]:
+    """Ask the VLM about each planned query; ``{group: {"decided", "confirmed"}}``. When ``detailed`` is a list, one row per
+    checked claim is appended to it (the group, caption, cause, the VLM's ``a``, ``b``, ``reason`` and ``issue``, and the
+    reference and retrieved image file names), undecided claims included. The first call runs alone, so an
     authentication, model or vision problem surfaces before the fan-out; too many failed calls abort the analysis, and so
     does the first call still rate-limited after its retries (``AstraRateLimited``: the calls not started are cancelled).
     """
@@ -181,6 +195,13 @@ def run_verification(client: AstraClient, planned: Sequence[Mapping[str, Any]], 
         raise AstraError(f"{failures}/{len(planned)} VLM calls failed; refusing to rank on partial data")
     for job, verdicts in results:
         for group, verdict in zip(job["claims"], verdicts):
+            if detailed is not None:
+                record = job["record"]
+                detailed.append({"group": label(group), "caption": record["key"][2],
+                                 "cause": cause_of(verdict["a"], verdict["b"]), "a": verdict["a"], "b": verdict["b"],
+                                 "reason": verdict["reason"], "issue": verdict["issue"],
+                                 "reference_image": str(images[record["reference"]]["file_name"]),
+                                 "retrieved_image": str(images[record["top"]]["file_name"])})
             if verdict["a"] is None or verdict["b"] is None:
                 continue   # the model could not tell: left out of the statistics
             tally[group]["decided"] += 1
@@ -308,13 +329,13 @@ class AstraAttribute(GapAnalysisMethod):
         if not stats["records"]:
             raise ValueError("No predicted query could be matched to an image with attributes")
         candidates = candidate_groups(stats, params)
-        tally, client, planned = None, None, []
+        tally, client, planned, detailed = None, None, [], []
         if params["verify"]:
             planned = plan_calls(stats["records"], candidates, params["samples_per_group"], params["max_calls"],
                                  f"astra-gap-{request.get('round', 1)}")
             client = AstraClient(params, request.get("cache_path"), request.get("seed_cache"))
             try:
-                tally = run_verification(client, planned, stats["images"], str(request["images"]), params["workers"])
+                tally = run_verification(client, planned, stats["images"], str(request["images"]), params["workers"], detailed)
             except AstraRateLimited as error:
                 raise rate_limited(error, params) from None
         count = len(candidates) if params["selection"] == "budget" else params["weak_group_count"]
@@ -331,6 +352,7 @@ class AstraAttribute(GapAnalysisMethod):
                 "analyzer": f"{type(self).__module__}:{type(self).__qualname__}", "analyzer_version": self.version,
                 "options": dict(params), "sample_count": len(samples), "bad_sample_count": sum(s["bad"] for s in samples),
                 "samples": samples, "failures": failures, "ranking_policy": RANKING_POLICY,
+                VERDICTS_DETAILED_KEY: detailed,
                 "summary": {"queries": len(records), "failed_queries": sum(r["failed"] for r in records),
                             "skipped": dict(stats["skipped"]), "groups": len(groups), "candidate_groups": len(candidates),
                             "weak_groups": [{k: g[k] for k in ("label", "num_queries", "num_violations", "violation_rate", "vlm_decided",
