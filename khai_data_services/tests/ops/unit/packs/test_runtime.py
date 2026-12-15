@@ -64,7 +64,7 @@ class FakeVlm:
     def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id):
         FakeVlm.shown.append((Path(reference_image).read_bytes(), Path(retrieved_image).read_bytes()))
         self.calls_made += 1
-        return [{"a": True, "b": False} for _ in claims]
+        return [{"a": True, "b": False, "reason": "the retrieved top is blue", "issue": "wrong colour"} for _ in claims]
 
 
 class AstraAnalyzerTests(unittest.TestCase):
@@ -137,6 +137,17 @@ class AstraAnalyzerTests(unittest.TestCase):
         # Each failed query's reference image (the red top) and the image it retrieved (the blue top).
         self.assertEqual(FakeVlm.shown, [(GALLERY["g-red"][1], GALLERY["g-blue"][1])] * 3)
         self.assertEqual(report["gap_report"]["summary"]["vlm"]["planned_calls"], 3)
+
+    def test_the_report_saves_the_rounds_root_cause_ledger_and_its_verdicts_beside_the_whole_report(self):
+        report = self.analyze(self.request(*self.dataset()))
+        saved = {name: json.loads(self.artifacts.path(report["provenance"][name]).read_text())
+                 for name in ("report", "ledger", "verdicts_detailed")}
+        self.assertEqual(saved["ledger"]["schema_version"], "khai.root-cause-ledger.v1")
+        self.assertEqual([cause["name"] for cause in saved["ledger"]["causes"].values()], ["top=red"])
+        self.assertEqual(saved["ledger"]["latest_round"], 1)
+        self.assertEqual(len(saved["verdicts_detailed"]), 3)                    # one row per VLM-checked claim
+        self.assertNotIn("verdicts_detailed", report["gap_report"])             # the rows are not in the gap report
+        self.assertNotIn("verdicts_detailed", saved["report"])
 
     def test_without_verification_neither_the_vlm_nor_the_images_are_needed(self):
         _, records = self.dataset()

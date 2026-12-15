@@ -16,7 +16,8 @@ from khai.core.cv.schema import SelectionPolicy
 from khai.core.cv.validation import atomic_json
 from khai.core.cv.vocab import Method, Module
 from khai.op import registry
-from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
+from khai_data_services.ops import routing
+from khai_data_services.ops.methods.gap_analysis.astra import pas_trace, router
 from khai_data_services.ops.methods.gap_analysis.astra.astra_attribute import VERDICTS_DETAILED_KEY
 from khai_data_services.ops.methods.gap_analysis.deterministic import groups as deterministic_groups
 from khai_data_services.ops.components.data_enhancer import MiningRequest, RowSet
@@ -79,6 +80,8 @@ def _astra_report(pack: ModelPack, job: Job, choice: Any, rows: list[dict[str, A
     detailed = report.pop(VERDICTS_DETAILED_KEY, [])   # not part of the gap report: its own file, every run
     if output:
         write_jsonl(output / ASTRA_VERDICTS_DETAILED, detailed)
+        atomic_json(output / router.LEDGER_FILE,
+                    routing.route(report, detailed, int(request["round"]), choice.params, gap_options))
     return report
 
 
