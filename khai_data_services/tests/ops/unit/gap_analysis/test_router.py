@@ -3,6 +3,7 @@
 """The root-cause ledger of an Astra gap analysis: rounds are facts, causes and statuses are derived."""
 import unittest
 
+from khai_data_services.ops import routing
 from khai_data_services.ops.methods.gap_analysis.astra import router
 
 
@@ -75,9 +76,45 @@ class RouterTests(unittest.TestCase):
         two = router.build(report(failure(SHIRT, 8, 4, 5, 4)), 2, one, detailed=self.verdicts(GREY, 9, 0))
         self.assertEqual(two["causes"]["RC-01"]["status"], "open")
 
+    REDUCTION = {"min_reduction": 0.85}
+
+    def rounds_of(self, *rates, rule=REDUCTION):
+        """A group whose model-error rate is ``rates`` (one per round, as violations of 100 queries, all confirmed)."""
+        ledger = None
+        for n, rate in enumerate(rates, 1):
+            ledger = router.build(report(failure(GREY, 100, rate, 5, 5)), n, ledger, rule=rule)
+        return ledger["causes"]["RC-01"]
+
+    def test_a_fall_of_more_than_the_reduction_since_the_baseline_makes_the_group_fixed(self):
+        fixed = self.rounds_of(40, 5)       # 40% -> 5%: down 87.5%
+
+        self.assertEqual((fixed["status"], fixed["fixed_by"], fixed["suggestion"]), ("fixed", "reduction", None))
+
+    def test_a_smaller_fall_or_a_single_round_leaves_the_group_open(self):
+        self.assertEqual(self.rounds_of(40, 7)["status"], "open")      # down 82.5%
+        self.assertEqual(self.rounds_of(40, 20)["status"], "open")
+        self.assertEqual(self.rounds_of(40)["status"], "open")
+        self.assertNotIn("fixed_by", self.rounds_of(40, 20))
+
+    def test_a_fixed_group_that_rises_again_is_open_again(self):
+        self.assertEqual(self.rounds_of(40, 4, 4)["status"], "fixed")
+        self.assertEqual(self.rounds_of(40, 4, 30)["status"], "open")
+
+    def test_the_reduction_alone_is_a_rule_and_without_a_rule_nothing_is_fixed(self):
+        self.assertEqual(self.rounds_of(40, 1, rule=None)["status"], "open")
+        self.assertEqual(self.rounds_of(40, 1, rule={"min_reduction": 0.5})["status"], "fixed")
+
+    def test_the_job_options_name_the_fixed_rule(self):
+        self.assertIsNone(routing.fixed_rule({}))
+        self.assertEqual(routing.fixed_rule({"fixed_min_reduction": 0.85}), {"min_reduction": 0.85})
+        both = {"fixed_min_decided": 10, "fixed_max_confirm_rate": 0.1, "fixed_min_reduction": 0.85}
+        self.assertEqual(routing.fixed_rule(both), {"min_decided": 10, "max_confirm_rate": 0.1, "min_reduction": 0.85})
+        with self.assertRaises(ValueError):
+            routing.fixed_rule({"fixed_min_decided": 10})
+
     def test_a_bad_rule_is_refused(self):
         for rule in ({"min_decided": 0, "max_confirm_rate": 0.2}, {"min_decided": 3, "max_confirm_rate": 2},
-                     {"min_decided": 3}):
+                     {"min_decided": 3}, {"min_reduction": 0}, {"min_reduction": 1.5}, {}, {"other": 1}):
             with self.assertRaises(ValueError):
                 router.build(report(failure(GREY, 10, 5, 5, 4)), 1, rule=rule)
 
@@ -235,6 +272,41 @@ class PoolGateTests(unittest.TestCase):
         one, two = self.history()
 
         self.assertEqual(list(router.advice_inputs(two, 2, one, pool_used=0.1)["ask"]), ["RC-01", "RC-02"])
+
+
+class ReviewCauseTests(unittest.TestCase):
+    """A group the gap analysis marks for a person (``gap_action``) is a cause nobody mines, generates or fixes."""
+
+    @staticmethod
+    def round_of(rate, action="review_labels"):
+        group = failure("Suspected label error", 100, rate, 10, 0)
+        return report({**group, "gap_action": action} if action else group)
+
+    def test_it_is_a_review_cause_with_the_gap_actions_suggestion_and_no_vlm_question(self):
+        one = router.build(self.round_of(40), 1)
+        two = router.build(self.round_of(30), 2, one, rule={"min_reduction": 0.5})
+
+        cause = two["causes"]["RC-01"]
+        self.assertEqual((cause["status"], cause["suggestion"]["action"], cause["suggestion"]["source"]),
+                         ("review", "review_labels", "gap_skill"))
+        self.assertEqual((two["summary"]["review"], two["summary"]["open"], two["summary"]["mine"]), (1, 0, 0))
+        self.assertEqual(router.advice_inputs(self.round_of(30), 2, one, rule={"min_reduction": 0.5})["ask"], {})
+
+    def test_a_fall_in_its_rate_never_makes_it_fixed(self):
+        one = router.build(self.round_of(40), 1)
+        two = router.build(self.round_of(1), 2, one, rule={"min_reduction": 0.5})
+
+        self.assertEqual(two["causes"]["RC-01"]["status"], "review")
+        self.assertEqual(two["summary"]["fixed"], 0)
+
+    def test_the_action_follows_the_latest_round_so_one_cause_can_move_between_roles(self):
+        one = router.build(self.round_of(40, action=None), 1)
+        two = router.build(self.round_of(30), 2, one)
+        three = router.build(self.round_of(20, action=None), 3, two)
+
+        self.assertEqual([c["status"] for c in (one["causes"]["RC-01"], two["causes"]["RC-01"], three["causes"]["RC-01"])],
+                         ["open", "review", "open"])
+        self.assertEqual(len(three["causes"]), 1)
 
 
 if __name__ == "__main__":

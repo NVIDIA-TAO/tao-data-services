@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from khai_data_services.ops.methods.gap_analysis.astra import router
+from khai_data_services.ops.methods.gap_analysis.astra import discover_input, router
 from khai_data_services.ops.methods.gap_analysis.astra.astra_attribute import rate_limited
 from khai_data_services.ops.methods.gap_analysis.astra.astra_client import AstraClient, AstraRateLimited
 
@@ -33,11 +33,29 @@ def route(report: Mapping[str, Any], detailed: list[dict[str, Any]], round_numbe
                         rule)
 
 
+def route_discover(folder: Path, round_number: int, params: Mapping[str, Any], gap_options: Mapping[str, Any]) -> dict[str, Any]:
+    """The router for a gap skill ``discover`` round: ``folder`` holds its ``gap_report.json``, ``taxonomy.json`` and
+    ``descriptions.jsonl`` (see ``discover_input``). The ledger is the same as ``route``'s (a cause per taxonomy type; those
+    the gap analysis marks ``review_labels`` or ``check_visibility`` are for a person), plus ``set_aside``: the round's
+    types outside the taxonomy (``OTHER``, ``NEW``).
+    There are no per-claim verdict rows, so only the ``fixed_min_reduction`` rule can make a cause fixed."""
+    folder = Path(folder)
+    raw = json.loads((folder / "gap_report.json").read_text())
+    taxonomy = json.loads((folder / "taxonomy.json").read_text())
+    descriptions = discover_input.read_jsonl((folder / "descriptions.jsonl").read_text())
+    report, set_aside = discover_input.report_of(raw, taxonomy, descriptions)
+    ledger = route(report, [], round_number, {**params, "verify": params.get("verify", True)}, gap_options)
+    ledger["set_aside"] = {"round": round_number, "types": set_aside}
+    return ledger
+
+
 def fixed_rule(gap_options: Mapping[str, Any]) -> dict[str, Any] | None:
-    """The rule that makes a cause ``fixed`` (``fixed_min_decided`` and ``fixed_max_confirm_rate``, both or neither: with
-    neither, no cause is ever fixed)."""
-    named = {key: gap_options[f"fixed_{key}"] for key in ("min_decided", "max_confirm_rate") if f"fixed_{key}" in gap_options}
-    if named and len(named) != 2:
+    """The rules that make a cause ``fixed``: ``fixed_min_reduction`` (the share its model-error rate must fall by since its
+    first round) and/or ``fixed_min_decided`` with ``fixed_max_confirm_rate`` (both or neither: the verdicts' proof that a
+    cause no longer in the report is gone). With none, no cause is ever fixed."""
+    keys = ("min_decided", "max_confirm_rate", "min_reduction")
+    named = {key: gap_options[f"fixed_{key}"] for key in keys if f"fixed_{key}" in gap_options}
+    if ("min_decided" in named) != ("max_confirm_rate" in named):
         raise ValueError("fixed_min_decided and fixed_max_confirm_rate go together")
     return named or None
 

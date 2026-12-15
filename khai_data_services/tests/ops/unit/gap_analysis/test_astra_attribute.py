@@ -302,7 +302,8 @@ class FlowTests(unittest.TestCase):
             first = json.loads((output / "root_cause_ledger.json").read_text())
             self.assertEqual((first["schema_version"], first["latest_round"], len(first["rounds"])),
                              ("khai.root-cause-ledger.v1", 1, 1))
-            self.assertEqual(first["summary"], {"found": 2, "fixed": 0, "open": 2, "mine": 2, "generate": 0, "unsuggested": 0})
+            self.assertEqual(first["summary"], {"found": 2, "fixed": 0, "open": 2, "review": 0, "mine": 2, "generate": 0,
+                              "unsuggested": 0})
             second_output = Path(folder) / "out2"
             second_output.mkdir()
             options.update(round=2, previous_ledger=str(output / "root_cause_ledger.json"))

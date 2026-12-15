@@ -62,9 +62,12 @@ def attempt_of(failure: Mapping[str, Any], round_number: int,
     vlm.update((evidence or {}).get(failure["slice"], {}))
     violation = failure["affected_fraction"]
     confirm = vlm.get("confirm_rate", 1.0)
-    return {"round": round_number, "queries": failure["support"], "violations": failure["affected_count"],
-            "violation_rate": violation, "vlm_decided": vlm.get("decided", 0), "vlm_confirmed": vlm.get("confirmed", 0),
-            "confirm_rate": confirm, "model_error_rate": violation * confirm, "verified": bool(vlm.get("decided"))}
+    attempt = {"round": round_number, "queries": failure["support"], "violations": failure["affected_count"],
+               "violation_rate": violation, "vlm_decided": vlm.get("decided", 0), "vlm_confirmed": vlm.get("confirmed", 0),
+               "confirm_rate": confirm, "model_error_rate": violation * confirm, "verified": bool(vlm.get("decided"))}
+    if failure.get("gap_action"):     # the gap analysis itself says this group is not a model error to mine for
+        attempt["gap_action"] = failure["gap_action"]
+    return attempt
 
 
 def _round_of(report: Mapping[str, Any], round_number: int, suggestions: Mapping[str, Mapping[str, Any]] | None,
@@ -85,24 +88,47 @@ def _trend(attempts: Sequence[Mapping[str, Any]]) -> dict[str, float | None] | N
             "relative_change": (after - before) / before if before else None}
 
 
+REVIEW_REASONS = {
+    "review_labels": "Most sampled failures look like label or evaluation errors, not model errors: review the labels. "
+                     "Not confirmed by a person.",
+    "check_visibility": "Too little evidence to tell what went wrong (unclear): check the images. Not confirmed by a person."}
+FIXED_KEYS = frozenset({"min_decided", "max_confirm_rate", "min_reduction"})
+
+
 def check_rule(rule: Mapping[str, Any] | None) -> None:
-    """Raise ``ValueError`` for a fixed rule that is not ``{"min_decided": int >= 1, "max_confirm_rate": 0 to 1}``."""
+    """Raise ``ValueError`` for a fixed rule that is not made of ``min_decided`` (int >= 1) with ``max_confirm_rate`` (0 to
+    1), both or neither, and/or ``min_reduction`` (above 0, at most 1); at least one rule is needed."""
     if rule is None:
         return
-    if set(rule) != {"min_decided", "max_confirm_rate"} or rule["min_decided"] < 1 or not 0 <= rule["max_confirm_rate"] <= 1:
+    proof = {"min_decided", "max_confirm_rate"} & set(rule)
+    if not rule or set(rule) - FIXED_KEYS or (proof and len(proof) != 2):
+        raise ValueError("The fixed rule is min_decided with max_confirm_rate and/or min_reduction")
+    if proof and (rule["min_decided"] < 1 or not 0 <= rule["max_confirm_rate"] <= 1):
         raise ValueError("The fixed rule needs min_decided (>= 1) and max_confirm_rate (0 to 1)")
+    if "min_reduction" in rule and not 0 < rule["min_reduction"] <= 1:
+        raise ValueError("The fixed rule needs min_reduction above 0 and at most 1")
 
 
 def _proved_gone(name: str, entry: Mapping[str, Any], rule: Mapping[str, Any] | None) -> bool:
     """Whether the round's detailed verdicts show the group's model errors gone: enough decided claims, few confirmed."""
     count = (entry.get("evidence") or {}).get(name)
-    return bool(rule and count and count["decided"] >= rule["min_decided"]
+    return bool(rule and "min_decided" in rule and count and count["decided"] >= rule["min_decided"]
                 and count["confirmed"] <= rule["max_confirm_rate"] * count["decided"])
+
+
+def _reduced(attempts: Sequence[Mapping[str, Any]], rule: Mapping[str, Any] | None) -> bool:
+    """Whether the model-error rate has fallen by more than ``min_reduction`` of its first value (the baseline) since."""
+    if not rule or "min_reduction" not in rule or len(attempts) < 2:
+        return False
+    baseline = attempts[0]["model_error_rate"]
+    return bool(baseline) and (baseline - attempts[-1]["model_error_rate"]) / baseline > rule["min_reduction"]
 
 
 def causes_of(rounds: Sequence[Mapping[str, Any]], rule: Mapping[str, Any] | None = None) -> dict[str, dict[str, Any]]:
     """The causes the rounds show: ``RC-nn`` in order of first appearance, with their attempts, status and trend. A cause
-    is ``fixed`` only when the latest round does not find it and its detailed verdicts prove it gone (see ``rule``)."""
+    is ``fixed`` when its model-error rate has fallen by more than the rule's ``min_reduction`` since its first round, or when the
+    latest round does not find it and its detailed verdicts prove it gone (see ``rule``); a fixed cause that rises again is
+    open again, as the status is worked out from every round each time."""
     causes: dict[str, dict[str, Any]] = {}
     keys: dict[str, str] = {}
     for entry in rounds:
@@ -114,21 +140,30 @@ def causes_of(rounds: Sequence[Mapping[str, Any]], rule: Mapping[str, Any] | Non
     for cause in causes.values():
         last = cause["attempts"][-1]["round"]
         cause["last_seen"] = last
-        gone = last != latest and _proved_gone(cause["name"], rounds[-1], rule)
-        cause["status"] = "fixed" if gone else "open"
+        review = cause["attempts"][-1].get("gap_action")
+        gone = not review and last != latest and _proved_gone(cause["name"], rounds[-1], rule)
+        reduced = not review and _reduced(cause["attempts"], rule)
+        cause["status"] = "review" if review else "fixed" if gone or reduced else "open"
+        if cause["status"] == "fixed":   # a fall past ``min_reduction`` since the baseline wins: it is measured
+            cause["fixed_by"] = "reduction" if reduced else "verdicts"
         cause["checked_in_latest"] = (rounds[-1].get("evidence") or {}).get(cause["name"]) if last != latest else None
         cause["trend"] = _trend(cause["attempts"])
-        cause["suggestion"] = rounds[-1].get("suggestions", {}).get(cause["name"]) if cause["status"] == "open" else None
+        if review:   # for a person: never mined or generated for, never fixed by a fall in its rate
+            cause["suggestion"] = {"action": review, "source": "gap_skill", "reason": REVIEW_REASONS[review]}
+        else:
+            cause["suggestion"] = rounds[-1].get("suggestions", {}).get(cause["name"]) if cause["status"] == "open" else None
     return causes
 
 
 def summary_of(causes: Mapping[str, Mapping[str, Any]]) -> dict[str, int]:
-    """How many causes were found, are fixed and are still open, and how many open ones the analysis suggests to mine and
+    """How many causes were found, are fixed, are still open and are for a person to review (``review``: the gap analysis
+    says the failures are not model errors), and how many open ones the analysis suggests to mine and
     to generate for (``unsuggested``: open causes without a usable suggestion)."""
     status = [cause["status"] for cause in causes.values()]
     actions = [(cause["suggestion"] or {}).get("action") for cause in causes.values() if cause["status"] == "open"]
     return {"found": len(status), "fixed": status.count("fixed"), "open": status.count("open"),
-            "mine": actions.count("mine"), "generate": actions.count("generate"), "unsuggested": actions.count(None)}
+            "review": status.count("review"), "mine": actions.count("mine"), "generate": actions.count("generate"),
+            "unsuggested": actions.count(None)}
 
 
 def advice_inputs(report: Mapping[str, Any], round_number: int, previous: Mapping[str, Any] | None = None,
