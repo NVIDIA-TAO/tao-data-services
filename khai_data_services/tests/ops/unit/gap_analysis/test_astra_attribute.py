@@ -15,6 +15,7 @@ from khai.core.cv import defaults
 from khai.core.cv.vocab import Method, Module
 from khai.core.errors import ProviderError
 from khai.op import registry
+from khai_data_services.ops import routing
 from khai_data_services.ops.methods.gap_analysis.astra import astra_attribute as astra
 from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
 from khai_data_services.ops.methods.gap_analysis.astra import astra_client
@@ -22,6 +23,7 @@ from khai_data_services.ops.methods.gap_analysis.astra.astra_client import (
     AstraClient,
     AstraError,
     AstraRateLimited,
+    parse_advice,
     parse_verdicts,
     retry_after_seconds,
 )
@@ -287,6 +289,31 @@ class FlowTests(unittest.TestCase):
             self.assertEqual((output / flows.ASTRA_VERDICTS_DETAILED).read_text(), "")
             self.assertNotIn("verdicts_detailed", report)
 
+    def test_analyze_writes_the_ledger_and_extends_the_previous_rounds_one(self):
+        from khai_data_services.ops import flows
+        with tempfile.TemporaryDirectory() as folder:
+            pairs, _ = pas_dataset(folder)
+            manifest, output = Path(folder) / "rows.jsonl", Path(folder) / "out"
+            manifest.write_text("".join(json.dumps(row) + "\n" for row in pairs))
+            output.mkdir()
+            options = {"trace": str(Path(folder) / "pas_per_query.json"), "vocab_dir": folder, "query_types": ["hard"]}
+            job = {"dataset": {"manifest": str(manifest), "images": folder}, "options": {"gap_options": options}}
+            flows.analyze(self.pack(PARAMS), job, output)
+            first = json.loads((output / "root_cause_ledger.json").read_text())
+            self.assertEqual((first["schema_version"], first["latest_round"], len(first["rounds"])),
+                             ("khai.root-cause-ledger.v1", 1, 1))
+            self.assertEqual(first["summary"], {"found": 2, "fixed": 0, "open": 2, "review": 0, "mine": 2, "generate": 0,
+                              "unsuggested": 0})
+            second_output = Path(folder) / "out2"
+            second_output.mkdir()
+            options.update(round=2, previous_ledger=str(output / "root_cause_ledger.json"))
+            flows.analyze(self.pack(PARAMS), job, second_output)
+            second = json.loads((second_output / "root_cause_ledger.json").read_text())
+        self.assertEqual([entry["round"] for entry in second["rounds"]], [1, 2])
+        self.assertEqual([cause["status"] for cause in second["causes"].values()], ["open", "open"])
+        self.assertEqual([len(cause["attempts"]) for cause in second["causes"].values()], [2, 2])
+        self.assertEqual(second["summary"]["unsuggested"], 2)   # verify is off: no VLM, so no suggestion for a cause with a trend
+
     def test_the_vocabulary_is_required(self):
         from khai_data_services.ops import flows
         with tempfile.TemporaryDirectory() as folder:
@@ -297,6 +324,73 @@ class FlowTests(unittest.TestCase):
 
 
 class ClientTests(unittest.TestCase):
+    def test_parse_advice_keeps_only_a_known_action_for_a_known_group(self):
+        text = 'x {"causes": [{"id": "RC-01", "action": "generate", "reason": " flat "}, {"id": "RC-02", "action": "buy"}, {"id": "RC-9", "action": "mine"}]}'
+
+        advice = parse_advice(text, ["RC-01", "RC-02", "RC-03"])
+
+        self.assertEqual(advice["RC-01"], {"action": "generate", "reason": "flat"})
+        self.assertEqual(advice["RC-02"], {"action": None, "reason": ""})   # not an action
+        self.assertEqual(advice["RC-03"], {"action": None, "reason": ""})   # not answered
+        self.assertNotIn("RC-9", advice)
+        self.assertEqual(parse_advice("not json", ["RC-01"]), {"RC-01": {"action": None, "reason": ""}})
+
+    def test_advise_has_its_own_output_budget_not_the_verdicts(self):
+        """Regression (real run, round 8): the router's answer for 31 causes at once did not fit the verdicts' 1024 tokens."""
+        client = AstraClient({**PARAMS, "max_output_tokens": 1024, "advice_max_output_tokens": 6000}, api_key="k")
+        with mock.patch.object(AstraClient, "_post", return_value={"output_text": "{}"}) as post:
+            client.advise({"RC-01": {"name": "bottom color=grey", "rates": [(1, 0.4), (2, 0.2)]}})
+        self.assertEqual(post.call_args.args[0]["max_output_tokens"], 6000)
+
+    def test_advise_sends_the_rates_as_text_only_and_returns_the_answer(self):
+        reply = {"output_text": '{"causes": [{"id": "RC-01", "action": "mine", "reason": "fell"}]}'}
+        client = AstraClient(PARAMS, api_key="k")
+        with mock.patch.object(AstraClient, "_post", return_value=reply) as post:
+            advice = client.advise({"RC-01": {"name": "bottom color=grey", "rates": [(1, 0.4), (2, 0.2)]}})
+
+        self.assertEqual(advice, {"RC-01": {"action": "mine", "reason": "fell"}})
+        content = post.call_args.args[0]["input"][0]["content"]
+        self.assertEqual([part["type"] for part in content], ["input_text"])   # no image
+        self.assertIn("RC-01. bottom color=grey: round 1: 0.400, round 2: 0.200", content[0]["text"])
+
+    def test_the_flows_ledger_holds_sdg_back_until_the_pool_is_used_enough(self):
+        from khai_data_services.ops import flows
+        group = {"slice": "g=1", "support": 10, "affected_count": 5, "affected_fraction": 0.5,
+                 "vlm": {"decided": 5, "confirmed": 4, "confirm_rate": 0.8}}
+        report = {"failures": [group], "summary": {}}
+        with tempfile.TemporaryDirectory() as folder:
+            saved = Path(folder) / "ledger.json"
+            saved.write_text(json.dumps(flows.router.build(report, 1)))
+            answer = {"RC-01": {"action": "generate", "reason": "flat"}}
+            options = {"previous_ledger": str(saved), "sdg_min_pool_used": 0.4}
+            with mock.patch.object(AstraClient, "advise", return_value=answer) as advise:
+                held = routing.route(report, [], 2, {**PARAMS, "verify": True}, {**options, "pool_used": 0.3})
+                open_ = routing.route(report, [], 2, {**PARAMS, "verify": True}, {**options, "pool_used": 0.45})
+        self.assertEqual(held["causes"]["RC-01"]["suggestion"]["source"], "pool_below_threshold")
+        self.assertEqual(open_["causes"]["RC-01"]["suggestion"]["action"], "generate")
+        self.assertEqual(advise.call_count, 1)
+        self.assertEqual(advise.call_args.kwargs["pool_used"], 0.45)
+
+    def test_the_flows_ledger_asks_the_vlm_only_when_it_verifies_and_a_cause_has_a_trend(self):
+        from khai_data_services.ops import flows
+        failure_group = {"slice": "g=1", "support": 10, "affected_count": 5, "affected_fraction": 0.5,
+                         "vlm": {"decided": 5, "confirmed": 4, "confirm_rate": 0.8}}
+        report = {"failures": [failure_group], "summary": {}}
+        previous = flows.router.build(report, 1)
+        with tempfile.TemporaryDirectory() as folder:
+            saved = Path(folder) / "ledger.json"
+            saved.write_text(json.dumps(previous))
+            options = {"previous_ledger": str(saved)}
+            answer = {"RC-01": {"action": "generate", "reason": "flat"}}
+            with mock.patch.object(AstraClient, "advise", return_value=answer) as advise:
+                asked = routing.route(report, [], 2, {**PARAMS, "verify": True}, options)
+                skipped = routing.route(report, [], 2, {**PARAMS, "verify": False}, options)
+                first = routing.route(report, [], 1, {**PARAMS, "verify": True}, {})
+        self.assertEqual(advise.call_count, 1)
+        self.assertEqual(asked["causes"]["RC-01"]["suggestion"]["action"], "generate")
+        self.assertIsNone(skipped["causes"]["RC-01"]["suggestion"])   # no VLM: no suggestion, never a guess
+        self.assertEqual(first["causes"]["RC-01"]["suggestion"]["source"], "first_round")
+
     def test_parse_verdicts_leaves_malformed_answers_undecided(self):
         self.assertEqual(parse_verdicts('{"claims": [{"id": 2, "a": true, "b": "no"}]}', 2),
                          [{"a": None, "b": None, "reason": "", "issue": "other"}, {"a": True, "b": None, "reason": "", "issue": "other"}])
