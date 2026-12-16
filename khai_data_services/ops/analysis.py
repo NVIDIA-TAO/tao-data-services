@@ -42,7 +42,9 @@ from khai.op import tasks
 from khai.op.components.data import read_rows
 from khai_data_services.ops.tasks import known_vectors
 from khai_data_services.ops.components.gap_analyzer import Evidence
+from khai_data_services.ops import routing
 from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
+from khai_data_services.ops.methods.gap_analysis.astra.astra_attribute import VERDICTS_DETAILED_KEY
 from khai_data_services.ops.methods.gap_analysis.deterministic import groups as deterministic_groups
 PACKAGE = Path(__file__).resolve().parent
 ASTRA_RANKING_POLICY_ID = "astra-attribute.v1"
@@ -172,12 +174,19 @@ class TaskAnalyzer:
         if [record["sample_id"] for record in records] != [task.sample_id(row) for row in rows]:
             raise ValueError("Analysis records must be keyed by the task's sample identity")
         choice = context.resolved.method(Module.GAP_ANALYSIS)
+        routed = {}
         if choice.name == Method.DETERMINISTIC_V2:
             report = deterministic_v2_report(request, context, self.model_id, task, rows)
             policy = {"id": DETERMINISTIC_V2_RANKING_POLICY_ID}
         elif choice.name == Method.ASTRA_ATTRIBUTE:
             report = astra_report(request, context, task, self.model_id, rows, measurements, choice)
+            detailed = report.pop(VERDICTS_DETAILED_KEY, [])   # the router's input, kept out of the gap report
+            options = dict(request.get("options") or {})
+            if isinstance(options.get("previous_ledger"), dict):   # in a Job: the last round's ledger, a staged artifact
+                options["previous_ledger"] = context.artifacts.read_json(options["previous_ledger"])
+            ledger = routing.route(report, detailed, int(options.get("round", 1)), choice.params, options)
             policy = {"id": ASTRA_RANKING_POLICY_ID, "minimum_support": choice.params["minimum_support"]}
+            routed = {"ledger": ledger, "verdicts_detailed": detailed}
         elif choice.name == Method.TASK_METRICS and deterministic_groups.applies(rows, measurements):
             report = deterministic_report(request, task, self.model_id, measurements, rows, choice)
             policy = {"id": DETERMINISTIC_RANKING_POLICY_ID, "minimum_support": report["minimum_support"]}
@@ -202,5 +211,7 @@ class TaskAnalyzer:
                                  "request_digest": digest(request), "implementation_digest": implementation_digest()}}
         if context.artifacts is not None:  # in a Job: the method's whole report, which the round's mine mines from
             result["provenance"]["report"] = context.artifacts.put_json(report, ArtifactSchema.JSON)
+            for name, value in routed.items():   # Astra: the round's root-cause ledger and the verdicts it came from
+                result["provenance"][name] = context.artifacts.put_json(value, ArtifactSchema.JSON)
         validate(outputs, result, "failure report")
         return result

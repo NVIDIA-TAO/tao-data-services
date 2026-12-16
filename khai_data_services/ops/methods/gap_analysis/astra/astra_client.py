@@ -61,6 +61,26 @@ Claims:
 Reply with JSON only, no other text, in exactly this shape:
 {{"claims": [{{"id": 1, "a": true, "b": false, "reason": "...", "issue": "clear"}}]}}
 """
+ACTIONS = ("mine", "generate")
+ADVICE_PROMPT = """You advise a data-improvement loop for a person-retrieval model.
+
+After every round the loop looks at the weak attribute groups (a group is an attribute and a value, for example
+"bottom color=grey"). Between rounds it adds training data, either by mining (retrieving more real images of the group
+from an unlabeled pool) or by generating (synthesizing new images of the group, which is costly and is worth it when
+mining does not help). For each group below you get its model-error rate in each round, oldest first: the share of the
+queries asking for the group whose top-1 image is a model error confirmed by a VLM. Data was added after every round
+but the last, so the change shows what the data did.{pool}
+
+Decide for each group which action the loop should take before the next round:
+- "mine": the rate fell enough that more real data is working, or there is too little history to tell.
+- "generate": the rate fell little or not at all, or rose, so real data is not fixing the group.
+
+Groups:
+{groups}
+
+Reply with JSON only, no other text, in exactly this shape (one entry per group, its id as given):
+{{"causes": [{{"id": "RC-01", "action": "mine", "reason": "one short sentence"}}]}}
+"""
 RETRY_STATUS = (408, 409, 429, 500, 502, 503, 504)   # other 4xx will not fix themselves
 RATE_LIMITED_STATUS = 429
 MAX_RETRIES = 5                    # retries of one call after its first attempt
@@ -158,6 +178,26 @@ def parse_verdicts(text: str, count: int) -> list[dict[str, bool | str | None]]:
     return verdicts
 
 
+def parse_advice(text: str, ids: Sequence[str]) -> dict[str, dict[str, str | None]]:
+    """``{id: {"action", "reason"}}`` for each of ``ids``: ``action`` is ``None`` (``reason`` ``""``) when the reply has no
+    usable answer for the group (not JSON, an unknown id left out, or an action other than ``ACTIONS``), so a malformed
+    answer is never read as a choice."""
+    advice = {key: {"action": None, "reason": ""} for key in ids}
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        return advice
+    try:
+        data = json.loads(text[start:end + 1])
+    except json.JSONDecodeError:
+        return advice
+    for item in data.get("causes") or [] if isinstance(data, dict) else []:
+        if isinstance(item, dict) and item.get("id") in advice and item.get("action") in ACTIONS:
+            reason = item.get("reason")
+            advice[item["id"]] = {"action": item["action"],
+                                  "reason": reason.strip()[:MAX_REASON_CHARS] if isinstance(reason, str) else ""}
+    return advice
+
+
 class AstraClient:
     """Verifies attribute claims for a (reference image, retrieved image) pair."""
 
@@ -169,6 +209,7 @@ class AstraClient:
         self.api_key = os.environ.get(params["api_key_env"], "") if api_key is None else api_key
         self.base_url = str(params["base_url"]).rstrip("/")
         self.model, self.max_output = params["model"], params["max_output_tokens"]
+        self.advice_max_output = params["advice_max_output_tokens"]
         self.timeout, self.image_side = params["timeout_s"], params["image_side"]
         self.cache_path = Path(cache_path) if cache_path else None
         self.key_name = params["api_key_env"]
@@ -233,7 +274,8 @@ class AstraClient:
             {"type": "input_image", "image_url": image_data_url(reference_image, self.image_side), "detail": "auto"},
             {"type": "input_text", "text": "Image B (retrieved):"},
             {"type": "input_image", "image_url": image_data_url(retrieved_image, self.image_side), "detail": "auto"}]}]}
-        verdicts = self._call(body, len(claims), f"{reference_id} vs {retrieved_id}", max_retries)
+        verdicts = self._call(body, lambda text: parse_verdicts(text, len(claims)), f"{reference_id} vs {retrieved_id}",
+                              max_retries)
         with self._lock:
             self.calls_made += 1
             self._cache[key] = verdicts
@@ -241,13 +283,29 @@ class AstraClient:
                 self._append([{"key": key, "caption": caption, "claims": list(claims), "verdicts": verdicts}])
         return verdicts
 
-    def _call(self, body: Mapping[str, Any], count: int, pair: str, max_retries: int) -> list[dict[str, bool | str | None]]:
-        """The ``count`` verdicts of one request (``pair`` names it in the log), retried as the module docstring says."""
+    def advise(self, groups: Mapping[str, Mapping[str, Any]], max_retries: int = MAX_RETRIES,
+               pool_used: float | None = None) -> dict[str, dict[str, str | None]]:
+        """The next action for each group, from its model-error rates by round (a text-only call, no image):
+        ``groups`` maps an id to ``{"name", "rates"}``, ``pool_used`` is the share of the mining pool already used (told
+        to the VLM as context); the answer is ``parse_advice``'s. Retried like ``verify``."""
+        pool = "" if pool_used is None else f"\nSo far {pool_used:.0%} of the pool of real images has been mined."
+        lines = "\n".join(f"{key}. {group['name']}: " + ", ".join(f"round {n}: {rate:.3f}" for n, rate in group["rates"])
+                          for key, group in groups.items())
+        body = {"model": self.model, "max_output_tokens": self.advice_max_output, "input": [{"role": "user", "content": [
+            {"type": "input_text", "text": ADVICE_PROMPT.format(groups=lines, pool=pool)}]}]}
+        ids = list(groups)
+        advice = self._call(body, lambda text: parse_advice(text, ids), "advice", max_retries)
+        with self._lock:
+            self.calls_made += 1
+        return advice
+
+    def _call(self, body: Mapping[str, Any], parse: Any, pair: str, max_retries: int) -> Any:
+        """``parse`` of the text one request returns (``pair`` names it in the log), retried as the module docstring says."""
         retry = 0
         while True:
             status, asked, cause = None, None, None
             try:
-                return parse_verdicts(extract_text(self._post(body)), count)
+                return parse(extract_text(self._post(body)))
             except urllib.error.HTTPError as exc:
                 status, cause = exc.code, exc
                 detail = exc.read().decode("utf-8", "replace")[:300]
