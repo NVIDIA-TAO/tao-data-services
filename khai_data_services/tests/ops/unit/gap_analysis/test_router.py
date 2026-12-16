@@ -273,6 +273,13 @@ class PoolGateTests(unittest.TestCase):
 
         self.assertEqual(list(router.advice_inputs(two, 2, one, pool_used=0.1)["ask"]), ["RC-01", "RC-02"])
 
+    def test_a_pool_share_outside_0_to_1_is_an_error_even_without_a_threshold(self):
+        one, two = self.history()
+
+        for share in (-0.1, 1.5, 40):
+            with self.subTest(share), self.assertRaisesRegex(ValueError, "between 0 and 1"):
+                router.advice_inputs(two, 2, one, pool_used=share)
+
 
 class ReviewCauseTests(unittest.TestCase):
     """A group the gap analysis marks for a person (``gap_action``) is a cause nobody mines, generates or fixes."""

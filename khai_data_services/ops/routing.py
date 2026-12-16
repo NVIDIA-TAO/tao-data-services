@@ -4,13 +4,16 @@
 (``flows``) and the analyzer component (``analysis``)."""
 
 import json
+import logging
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from khai_data_services.ops.methods.gap_analysis.astra import discover_input, router
 from khai_data_services.ops.methods.gap_analysis.astra.astra_attribute import rate_limited
-from khai_data_services.ops.methods.gap_analysis.astra.astra_client import AstraClient, AstraRateLimited
+from khai_data_services.ops.methods.gap_analysis.astra.astra_client import AstraClient, AstraError, AstraRateLimited
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def route(report: Mapping[str, Any], detailed: list[dict[str, Any]], round_number: int, params: Mapping[str, Any],
@@ -18,7 +21,10 @@ def route(report: Mapping[str, Any], detailed: list[dict[str, Any]], round_numbe
     """The router: the root-cause ledger after this round (from the gap report and the detailed VLM verdicts), with the next action the VLM suggests for each open cause: one more VLM
     call, text only, over the causes' model-error rates by round. It is skipped when the analysis does not verify (no
     VLM), no cause has a trend yet, or the mining pool is used less than ``gap_options.sdg_min_pool_used`` (every cause
-    is then suggested ``mine``; ``gap_options.pool_used`` is the used share, given by the data gear)."""
+    is then suggested ``mine``; ``gap_options.pool_used`` is the used share, given by the data gear). A failed advice
+    call (``AstraError`` after its retries, not a rate limit) leaves the asked causes without a usable suggestion (action
+    ``None``, source ``vlm_unusable``, the error as the reason) instead of failing the analysis: a round without advice
+    mines."""
     previous, pool_used = _previous_ledger(gap_options), gap_options.get("pool_used")
     rule = fixed_rule(gap_options)
     inputs = router.advice_inputs(report, round_number, previous, pool_used, gap_options.get("sdg_min_pool_used"), detailed,
@@ -29,6 +35,10 @@ def route(report: Mapping[str, Any], detailed: list[dict[str, Any]], round_numbe
             advice = AstraClient(params).advise(inputs["ask"], pool_used=pool_used)
         except AstraRateLimited as error:
             raise rate_limited(error, params) from None
+        except AstraError as error:
+            _LOGGER.warning("router advice failed, no suggestion this round: %s", error)
+            reason = f"the advice call failed: {str(error)[:300]}"
+            advice = {key: {"action": None, "reason": reason} for key in inputs["ask"]}
     return router.build(report, round_number, previous, router.suggestions_of(inputs, advice), pool_used, detailed,
                         rule)
 
@@ -61,6 +71,9 @@ def fixed_rule(gap_options: Mapping[str, Any]) -> dict[str, Any] | None:
 
 
 def _previous_ledger(gap_options: Mapping[str, Any]) -> dict[str, Any] | None:
-    """The ledger the last round wrote (``gap_options.previous_ledger``), or None for the first round."""
+    """The ledger the last round wrote (``gap_options.previous_ledger``: the ledger itself, as a Job reads it from its
+    staged artifact, or the path of its file), or None for the first round."""
     saved = gap_options.get("previous_ledger")
-    return json.loads(Path(saved).read_text()) if saved else None
+    if not saved:
+        return None
+    return dict(saved) if isinstance(saved, Mapping) else json.loads(Path(saved).read_text())

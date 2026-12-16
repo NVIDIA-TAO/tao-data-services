@@ -175,11 +175,10 @@ def advice_inputs(report: Mapping[str, Any], round_number: int, previous: Mappin
     one round of history and, while ``pool_used`` is below ``min_pool_used``, all of them; ``ask`` holds the ones with a
     trend, for the VLM, each with its ``(round, rate)`` list. Raises ``ValueError`` for a ``min_pool_used`` without a
     ``pool_used`` or a share outside 0 to 1."""
-    if min_pool_used is not None:
-        if pool_used is None:
-            raise ValueError("sdg_min_pool_used is set but the Job gives no pool_used")
-        if not 0 <= min_pool_used <= 1 or not 0 <= pool_used <= 1:
-            raise ValueError("pool_used and sdg_min_pool_used are shares of the pool, between 0 and 1")
+    if min_pool_used is not None and pool_used is None:
+        raise ValueError("sdg_min_pool_used is set but the Job gives no pool_used")
+    if any(share is not None and not 0 <= share <= 1 for share in (pool_used, min_pool_used)):
+        raise ValueError("pool_used and sdg_min_pool_used are shares of the pool, between 0 and 1")
     closed = min_pool_used is not None and pool_used < min_pool_used
     causes = build(report, round_number, previous, detailed=detailed, rule=rule)["causes"]
     first, ask = {}, {}

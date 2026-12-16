@@ -5,13 +5,16 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from khai.op import tasks
 from khai.op.datasets import DatasetKind
 from khai.op.jobs import JobArtifacts, JobContext
+from khai_data_services.ops import routing
 from khai_data_services.ops.analyzers import analyzer
 from khai_data_services.ops.methods.gap_analysis.astra import astra_attribute
+from khai_data_services.ops.methods.gap_analysis.astra.astra_client import AstraError
 from khai_data_services.ops.services import snapshot_dataset
 from support import referring_request, resolved
 
@@ -122,8 +125,7 @@ class AstraAnalyzerTests(unittest.TestCase):
     def analyze(self, request, **params):
         astra = {"minimum_support": 2, "verify": True, **params}
         values = resolved({"methods": {"gap_analysis": {"default": "astra_attribute", "astra_attribute": astra}}})
-        workspace = self.root / "workspace"
-        workspace.mkdir(exist_ok=True)
+        workspace = Path(tempfile.mkdtemp(prefix="workspace-", dir=self.root))   # each Job has its own
         with mock.patch.object(astra_attribute, "AstraClient", FakeVlm):
             return self.analyzer.invoke_with_context(request, JobContext(self.artifacts, workspace, resolved=values))
 
@@ -148,6 +150,45 @@ class AstraAnalyzerTests(unittest.TestCase):
         self.assertEqual(len(saved["verdicts_detailed"]), 3)                    # one row per VLM-checked claim
         self.assertNotIn("verdicts_detailed", report["gap_report"])             # the rows are not in the gap report
         self.assertNotIn("verdicts_detailed", saved["report"])
+
+    def next_round(self, data, report, advise):
+        """The analysis of round 2 of ``data`` with round 1's ``report``'s ledger (a staged artifact, as KHAI passes it)
+        and the router's advice call replaced by ``advise``."""
+        request = self.request(*data)
+        request["options"] = {**request["options"], "round": 2, "pool_used": 0.25,
+                              "previous_ledger": report["provenance"]["ledger"]}
+        with mock.patch.object(routing, "AstraClient", lambda params: SimpleNamespace(advise=advise)):
+            second = self.analyze(request)
+        return json.loads(self.artifacts.path(second["provenance"]["ledger"]).read_text())
+
+    def test_the_next_round_extends_the_ledger_the_last_round_saved_as_an_artifact(self):
+        data = self.dataset()
+        first = self.analyze(self.request(*data))
+        asked = []
+
+        def advise(groups, pool_used=None):
+            asked.append((groups, pool_used))
+            return {key: {"action": "generate", "reason": "flat across rounds"} for key in groups}
+
+        ledger = self.next_round(data, first, advise)
+        self.assertEqual(([entry["round"] for entry in ledger["rounds"]], ledger["latest_round"]), ([1, 2], 2))
+        ((groups, pool_used),) = asked
+        self.assertEqual(([group["name"] for group in groups.values()], pool_used), (["top=red"], 0.25))
+        (cause,) = ledger["causes"].values()
+        self.assertEqual((cause["status"], cause["suggestion"]["action"]), ("open", "generate"))
+
+    def test_a_failed_advice_call_leaves_the_cause_without_a_suggestion_and_the_analysis_completes(self):
+        data = self.dataset()
+        first = self.analyze(self.request(*data))
+
+        def advise(groups, pool_used=None):
+            raise AstraError("HTTP 500: the server is down")
+
+        with self.assertLogs("khai_data_services.ops.routing", "WARNING"):
+            ledger = self.next_round(data, first, advise)
+        (cause,) = ledger["causes"].values()
+        self.assertEqual(cause["suggestion"], {"action": None, "source": "vlm_unusable",
+                                               "reason": "the advice call failed: HTTP 500: the server is down"})
 
     def test_without_verification_neither_the_vlm_nor_the_images_are_needed(self):
         _, records = self.dataset()

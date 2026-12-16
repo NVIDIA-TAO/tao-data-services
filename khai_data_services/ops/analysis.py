@@ -181,8 +181,10 @@ class TaskAnalyzer:
         elif choice.name == Method.ASTRA_ATTRIBUTE:
             report = astra_report(request, context, task, self.model_id, rows, measurements, choice)
             detailed = report.pop(VERDICTS_DETAILED_KEY, [])   # the router's input, kept out of the gap report
-            ledger = routing.route(report, detailed, int((request.get("options") or {}).get("round", 1)), choice.params,
-                                   request.get("options") or {})
+            options = dict(request.get("options") or {})
+            if isinstance(options.get("previous_ledger"), dict):   # in a Job: the last round's ledger, a staged artifact
+                options["previous_ledger"] = context.artifacts.read_json(options["previous_ledger"])
+            ledger = routing.route(report, detailed, int(options.get("round", 1)), choice.params, options)
             policy = {"id": ASTRA_RANKING_POLICY_ID, "minimum_support": choice.params["minimum_support"]}
             routed = {"ledger": ledger, "verdicts_detailed": detailed}
         elif choice.name == Method.TASK_METRICS and deterministic_groups.applies(rows, measurements):
