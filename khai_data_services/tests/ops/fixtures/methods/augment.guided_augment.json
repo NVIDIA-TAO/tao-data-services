@@ -1,0 +1,219 @@
+{
+  "built": true,
+  "defaults": {
+    "allow_image_egress": false,
+    "allowed_hosts": [],
+    "edit_token_env": "DATAGEN_EDIT_TOKEN",
+    "edit_urls": [],
+    "garment_cues": true,
+    "generate_guidance": 0.0,
+    "generate_size": "576x1024",
+    "generate_steps": 9,
+    "generate_token_env": "DATAGEN_GENERATE_TOKEN",
+    "generate_urls": [],
+    "max_samples_per_target": 20000,
+    "max_targets": 5,
+    "min_color_share": 0.01,
+    "min_pool_height": 120,
+    "outfit_from_pool": true,
+    "policy": "fix",
+    "retries": 3,
+    "samples_per_target": 200,
+    "seed": 1,
+    "timeout_s": 900.0,
+    "vary_person": true,
+    "verify": "endpoint",
+    "verify_token_env": "DATAGEN_VERIFY_TOKEN",
+    "verify_urls": [],
+    "workers": 16
+  },
+  "operation": "augment",
+  "schema": {
+    "additionalProperties": false,
+    "description": "New training samples for the weak attribute groups of a gap report: rule A edits one attribute of a real pool\ncrop, rule B generates a new person. Hard rules (R0-R3) are applied to every plan. Endpoints are Job params with an\nexplicit host allowlist; a token is read from the environment variable the Job names and never enters a Job.",
+    "properties": {
+      "allow_image_egress": {
+        "title": "Allow Image Egress",
+        "type": "boolean"
+      },
+      "allowed_hosts": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": "Allowed Hosts",
+        "type": "array"
+      },
+      "edit_token_env": {
+        "minLength": 1,
+        "title": "Edit Token Env",
+        "type": "string"
+      },
+      "edit_urls": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": "Edit Urls",
+        "type": "array"
+      },
+      "garment_cues": {
+        "title": "Garment Cues",
+        "type": "boolean"
+      },
+      "generate_guidance": {
+        "minimum": 0,
+        "title": "Generate Guidance",
+        "type": "number"
+      },
+      "generate_size": {
+        "minLength": 1,
+        "title": "Generate Size",
+        "type": "string"
+      },
+      "generate_steps": {
+        "minimum": 1,
+        "title": "Generate Steps",
+        "type": "integer"
+      },
+      "generate_token_env": {
+        "minLength": 1,
+        "title": "Generate Token Env",
+        "type": "string"
+      },
+      "generate_urls": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": "Generate Urls",
+        "type": "array"
+      },
+      "max_samples_per_target": {
+        "minimum": 1,
+        "title": "Max Samples Per Target",
+        "type": "integer"
+      },
+      "max_targets": {
+        "minimum": 1,
+        "title": "Max Targets",
+        "type": "integer"
+      },
+      "min_color_share": {
+        "maximum": 1,
+        "minimum": 0,
+        "title": "Min Color Share",
+        "type": "number"
+      },
+      "min_pool_height": {
+        "minimum": 1,
+        "title": "Min Pool Height",
+        "type": "integer"
+      },
+      "outfit_from_pool": {
+        "title": "Outfit From Pool",
+        "type": "boolean"
+      },
+      "policy": {
+        "enum": [
+          "fix",
+          "strict"
+        ],
+        "title": "Policy",
+        "type": "string"
+      },
+      "retries": {
+        "minimum": 0,
+        "title": "Retries",
+        "type": "integer"
+      },
+      "samples_per_target": {
+        "minimum": 1,
+        "title": "Samples Per Target",
+        "type": "integer"
+      },
+      "seed": {
+        "minimum": 0,
+        "title": "Seed",
+        "type": "integer"
+      },
+      "timeout_s": {
+        "exclusiveMinimum": 0,
+        "title": "Timeout S",
+        "type": "number"
+      },
+      "vary_person": {
+        "title": "Vary Person",
+        "type": "boolean"
+      },
+      "verify": {
+        "enum": [
+          "none",
+          "endpoint"
+        ],
+        "title": "Verify",
+        "type": "string"
+      },
+      "verify_token_env": {
+        "minLength": 1,
+        "title": "Verify Token Env",
+        "type": "string"
+      },
+      "verify_urls": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": "Verify Urls",
+        "type": "array"
+      },
+      "vocab_dir": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Vocab Dir"
+      },
+      "workers": {
+        "minimum": 1,
+        "title": "Workers",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "policy",
+      "seed",
+      "workers",
+      "verify",
+      "vary_person",
+      "outfit_from_pool",
+      "garment_cues",
+      "min_pool_height",
+      "min_color_share",
+      "max_targets",
+      "samples_per_target",
+      "max_samples_per_target",
+      "edit_urls",
+      "generate_urls",
+      "verify_urls",
+      "allowed_hosts",
+      "edit_token_env",
+      "generate_token_env",
+      "verify_token_env",
+      "allow_image_egress",
+      "generate_steps",
+      "generate_guidance",
+      "generate_size",
+      "timeout_s",
+      "retries"
+    ],
+    "title": "GuidedAugment",
+    "type": "object"
+  }
+}

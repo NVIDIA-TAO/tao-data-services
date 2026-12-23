@@ -1,0 +1,22 @@
+{
+  "defaults": {
+    "min_confidence": 0.5
+  },
+  "schema": {
+    "additionalProperties": false,
+    "description": "Pseudo-labels from the current teacher's predictions, kept above a confidence.",
+    "properties": {
+      "min_confidence": {
+        "maximum": 1,
+        "minimum": 0,
+        "title": "Min Confidence",
+        "type": "number"
+      }
+    },
+    "required": [
+      "min_confidence"
+    ],
+    "title": "ModelPseudoLabel",
+    "type": "object"
+  }
+}

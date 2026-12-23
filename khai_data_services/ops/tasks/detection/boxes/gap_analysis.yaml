@@ -1,0 +1,10 @@
+# Analyzer settings moved verbatim in value from the shared task profile.
+failure_kinds:
+- detection.missed
+- detection.false_positive
+- detection.class_confusion
+- detection.poor_localization
+version: 1.1.0
+options:
+  score_threshold: 0.3
+  localization_iou: 0.75

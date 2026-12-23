@@ -14,13 +14,15 @@ is not an evaluated query) of one dataset, ``identity`` (``model``, ``task_profi
 ``dataset``, ``query_type`` and ``role``. Every decision value is a Job param (``groups.DEFAULTS`` fills what the Job omits).
 """
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, ClassVar
 
-from khai.core.cv.schema.reports import GAP_REPORT_KIND
-from khai.core.cv.validation import content_id
-from khai.core.cv.vocab import COMPONENT_VERSION, IdPrefix, Method
-from khai.op.documents import SCHEMA_VERSION
-from khai.op.registry import register
+from khai.core.cv.api import content_id
+from khai.core.cv.api import COMPONENT_VERSION
+from khai.op.api import SCHEMA_VERSION
+from khai.op.api import register
+
+from khai_data_services.contracts import GAP_REPORT_KIND
+from khai_data_services.ops.methods.gap_analysis import params
 from khai_data_services.ops.methods.gap_analysis.base import GapAnalysisMethod
 from khai_data_services.ops.methods.gap_analysis.deterministic import groups as gp
 
@@ -29,10 +31,12 @@ RANKING_POLICY = ("task-metrics: attribute groups (dataset, query type, keyword 
                   "queries, worst first; ties by queries, then label")
 
 
-@register(Method.TASK_METRICS)
+@register("task_metrics")
 class TaskMetrics(GapAnalysisMethod):
     """Weak attribute groups from the measured per-query ranking, deterministic."""
 
+    params_model = params.TaskMetrics
+    defaults: ClassVar[dict] = {"minimum_support": 1, "hardness_threshold": 0.0}
     version = COMPONENT_VERSION
 
     def run(self, request: Mapping[str, Any], context: Any) -> dict[str, Any]:
@@ -59,7 +63,7 @@ class TaskMetrics(GapAnalysisMethod):
             picked = chosen[group["key"]]
             if not picked:
                 continue
-            failures.append({"id": content_id(IdPrefix.FAILURE, [FAILURE_KIND, group["label"]]), "kind": FAILURE_KIND,
+            failures.append({"id": content_id("failure", [FAILURE_KIND, group["label"]]), "kind": FAILURE_KIND,
                              "slice": group["label"], "support": group["num_queries"], "affected_count": group["num_failed"],
                              "affected_fraction": group["failure_rate"], "priority_score": group["score"],
                              "sample_ids": [r["sample_id"] for r in picked],

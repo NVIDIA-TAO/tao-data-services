@@ -1,10 +1,12 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 """Gap analyzer for depth.relative.v1: the metric-depth failures after scale/shift alignment."""
-from khai.op.tasks.base import task_profile_of
-from khai_data_services.ops.tasks.depth.metric.gap_analyzer import DepthErrorGapAnalyzer
+from typing import ClassVar
 
-GAP = task_profile_of(__name__).gap_analysis   # khai catalog: failure kinds, options, version
+from khai_data_services.ops.tasks.depth.metric.gap_analyzer import DepthErrorGapAnalyzer
+from khai_data_services.ops.tasks.settings import analyzer_settings
+
+GAP = analyzer_settings(__file__)
 
 
 class RelativeDepthGapAnalyzer(DepthErrorGapAnalyzer):
@@ -14,7 +16,7 @@ class RelativeDepthGapAnalyzer(DepthErrorGapAnalyzer):
 
     version = GAP.version
     failure_kinds = tuple(GAP.failure_kinds)
-    default_options = dict(GAP.options)
+    default_options: ClassVar[dict[str, object]] = dict(GAP.options)
     keys = ("aligned_abs_rel", "aligned_delta1")
 
 

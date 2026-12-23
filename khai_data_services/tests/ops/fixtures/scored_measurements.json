@@ -1,0 +1,8931 @@
+{
+ "gaps.semantic": {
+  "inputs": [
+   [
+    {
+     "sample_id": "a",
+     "file_name": "x",
+     "target": [
+      [
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       1,
+       1
+      ]
+     ]
+    }
+   ],
+   [
+    {
+     "mask": [
+      [
+       3,
+       0,
+       2,
+       2
+      ],
+      [
+       0,
+       0,
+       2,
+       2
+      ],
+      [
+       0,
+       0,
+       2,
+       2
+      ],
+      [
+       0,
+       0,
+       2,
+       2
+      ]
+     ]
+    }
+   ],
+   {
+    "class_ids": [
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "measurements": [
+   {
+    "sample_id": "a",
+    "class_counts": {
+     "0": {
+      "intersection": 7,
+      "union": 8,
+      "target": 8
+     },
+     "1": {
+      "intersection": 0,
+      "union": 8,
+      "target": 8
+     },
+     "2": {
+      "intersection": 0,
+      "union": 8,
+      "target": 0
+     },
+     "3": {
+      "intersection": 0,
+      "union": 1,
+      "target": 0
+     }
+    },
+    "confusions": {
+     "0": {
+      "class": 3,
+      "pixels": 1
+     },
+     "1": {
+      "class": 2,
+      "pixels": 8
+     }
+    },
+    "mean_iou": 0.21875,
+    "valid_pixels": 16,
+    "correct_pixels": 7,
+    "pixel_accuracy": 0.4375
+   }
+  ]
+ },
+ "gaps.semantic_quiet": {
+  "inputs": [
+   [
+    {
+     "sample_id": "a",
+     "file_name": "x",
+     "target": [
+      [
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       1,
+       1
+      ]
+     ]
+    }
+   ],
+   [
+    {
+     "mask": [
+      [
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       1,
+       1
+      ]
+     ]
+    }
+   ],
+   {
+    "class_ids": [
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "measurements": [
+   {
+    "sample_id": "a",
+    "class_counts": {
+     "0": {
+      "intersection": 8,
+      "union": 8,
+      "target": 8
+     },
+     "1": {
+      "intersection": 8,
+      "union": 8,
+      "target": 8
+     }
+    },
+    "confusions": {},
+    "mean_iou": 1.0,
+    "valid_pixels": 16,
+    "correct_pixels": 16,
+    "pixel_accuracy": 1.0
+   }
+  ]
+ },
+ "gaps.instance": {
+  "inputs": [
+   [
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "annotations": [
+      {
+       "class_id": 1,
+       "mask": {
+        "size": [
+         40,
+         40
+        ],
+        "counts": [
+         0,
+         4,
+         36,
+         4,
+         36,
+         4,
+         36,
+         4,
+         1476
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   [
+    {
+     "instances": [
+      {
+       "class_id": 2,
+       "score": 0.9,
+       "mask": [
+        [
+         true,
+         true,
+         true,
+         true,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         true,
+         true,
+         true,
+         true,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         true,
+         true,
+         true,
+         true,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         true,
+         true,
+         true,
+         true,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ]
+       ]
+      },
+      {
+       "class_id": 1,
+       "score": 0.8,
+       "mask": [
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true,
+         true
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "1",
+    "targets_per_class": {
+     "1": 1
+    },
+    "num_targets": 1,
+    "predictions": [
+     {
+      "class_id": 2,
+      "score": 0.9,
+      "iou": 0.0,
+      "outcomes": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "class_confused": true
+     },
+     {
+      "class_id": 1,
+      "score": 0.8,
+      "iou": 0.0,
+      "outcomes": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "class_confused": false
+     }
+    ],
+    "targets_per_size": {
+     "small": 1,
+     "medium": 0,
+     "large": 0
+    }
+   }
+  ]
+ },
+ "gaps.panoptic": {
+  "inputs": [
+   [
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "target": {
+      "map": [
+       [
+        1,
+        1,
+        2,
+        2
+       ],
+       [
+        1,
+        1,
+        2,
+        2
+       ]
+      ],
+      "segments": [
+       {
+        "id": 1,
+        "class_id": 1,
+        "isthing": true
+       },
+       {
+        "id": 2,
+        "class_id": 2,
+        "isthing": false
+       }
+      ]
+     }
+    }
+   ],
+   [
+    {
+     "map": [
+      [
+       1,
+       1,
+       1,
+       1
+      ],
+      [
+       1,
+       1,
+       1,
+       1
+      ]
+     ],
+     "segments": [
+      {
+       "id": 1,
+       "class_id": 1,
+       "isthing": true
+      }
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "1",
+    "per_class": {
+     "1": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "iou_sum": 0.0
+     },
+     "2": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "iou_sum": 0.0
+     }
+    },
+    "pq": 0.0,
+    "target_classes": [
+     "1",
+     "2"
+    ],
+    "target_types": [
+     "stuff",
+     "thing"
+    ]
+   }
+  ]
+ },
+ "gaps.referring": {
+  "inputs": [
+   [
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "grounding": {
+      "expression_id": 0,
+      "sent_id": 0,
+      "expression": "car",
+      "regions": [
+       {
+        "mask": {
+         "size": [
+          2,
+          2
+         ],
+         "counts": [
+          1,
+          3
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "grounding": {
+      "expression_id": 1,
+      "sent_id": 0,
+      "expression": "the red car parked on the left side of the road",
+      "regions": []
+     }
+    },
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "grounding": {
+      "expression_id": 2,
+      "sent_id": 0,
+      "expression": "small dog",
+      "regions": [
+       {
+        "mask": {
+         "size": [
+          2,
+          2
+         ],
+         "counts": [
+          1,
+          3
+         ]
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    {
+     "mask": [
+      [
+       true,
+       false
+      ],
+      [
+       false,
+       false
+      ]
+     ]
+    },
+    {
+     "mask": [
+      [
+       true,
+       true
+      ],
+      [
+       true,
+       true
+      ]
+     ]
+    },
+    {
+     "mask": null,
+     "no_target": true
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "img_id": 1,
+    "expr_id": 0,
+    "sent_id": 0,
+    "gt_nt": false,
+    "pred_nt": false,
+    "I": 0,
+    "U": 4,
+    "cIoU": 0.0
+   },
+   {
+    "img_id": 1,
+    "expr_id": 1,
+    "sent_id": 0,
+    "gt_nt": true,
+    "pred_nt": false,
+    "I": 0,
+    "U": 0,
+    "cIoU": 0.0
+   },
+   {
+    "img_id": 1,
+    "expr_id": 2,
+    "sent_id": 0,
+    "gt_nt": false,
+    "pred_nt": true,
+    "I": 0,
+    "U": 0,
+    "cIoU": 0.0
+   }
+  ]
+ },
+ "gaps.boxes": {
+  "inputs": [
+   [
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "annotations": [
+      {
+       "class_id": 1,
+       "box": [
+        0,
+        0,
+        10,
+        10
+       ]
+      },
+      {
+       "class_id": 2,
+       "box": [
+        100,
+        100,
+        300,
+        300
+       ]
+      },
+      {
+       "class_id": 3,
+       "box": [
+        400,
+        0,
+        460,
+        60
+       ]
+      }
+     ]
+    }
+   ],
+   [
+    {
+     "boxes": [
+      {
+       "class_id": 2,
+       "box": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "score": 0.9
+      },
+      {
+       "class_id": 2,
+       "box": [
+        100,
+        100,
+        280,
+        280
+       ],
+       "score": 0.8
+      },
+      {
+       "class_id": 3,
+       "box": [
+        400,
+        0,
+        445,
+        60
+       ],
+       "score": 0.7
+      },
+      {
+       "class_id": 1,
+       "box": [
+        600,
+        600,
+        650,
+        650
+       ],
+       "score": 0.6
+      }
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "1",
+    "targets_per_class": {
+     "1": 1,
+     "2": 1,
+     "3": 1
+    },
+    "num_targets": 3,
+    "predictions": [
+     {
+      "class_id": 2,
+      "score": 0.9,
+      "iou": 0.0,
+      "outcomes": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "class_confused": true
+     },
+     {
+      "class_id": 2,
+      "score": 0.8,
+      "iou": 0.81,
+      "outcomes": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       0,
+       0,
+       0
+      ],
+      "class_confused": false
+     },
+     {
+      "class_id": 3,
+      "score": 0.7,
+      "iou": 0.75,
+      "outcomes": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       0,
+       0,
+       0,
+       0
+      ],
+      "class_confused": false
+     },
+     {
+      "class_id": 1,
+      "score": 0.6,
+      "iou": 0.0,
+      "outcomes": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "class_confused": false
+     }
+    ],
+    "targets_per_size": {
+     "small": 1,
+     "medium": 1,
+     "large": 1
+    }
+   }
+  ]
+ },
+ "gaps.grounding": {
+  "inputs": [
+   [
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "grounding": {
+      "expression_id": 0,
+      "expression": "the man holding a blue umbrella",
+      "regions": [
+       {
+        "bbox": [
+         0,
+         0,
+         10,
+         10
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   [
+    {
+     "boxes": [
+      {
+       "box": [
+        20,
+        20,
+        30,
+        30
+       ],
+       "score": 0.9
+      }
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "1:0:0",
+    "targets_per_class": {
+     "0": 1
+    },
+    "num_targets": 1,
+    "predictions": [
+     {
+      "class_id": 0,
+      "score": 0.9,
+      "iou": 0.0,
+      "outcomes": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "class_confused": false
+     }
+    ],
+    "gt_nt": false,
+    "pred_nt": false,
+    "top1_iou": 0.0,
+    "correct": false
+   }
+  ]
+ },
+ "gaps.depth_metric": {
+  "inputs": [
+   [
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "target": [
+      [
+       10.0,
+       10.0,
+       10.0,
+       10.0
+      ],
+      [
+       10.0,
+       10.0,
+       10.0,
+       10.0
+      ],
+      [
+       10.0,
+       10.0,
+       10.0,
+       10.0
+      ],
+      [
+       10.0,
+       10.0,
+       10.0,
+       10.0
+      ]
+     ],
+     "scene": "street"
+    }
+   ],
+   [
+    {
+     "depth": [
+      [
+       15.0,
+       15.0,
+       15.0,
+       15.0
+      ],
+      [
+       15.0,
+       15.0,
+       15.0,
+       15.0
+      ],
+      [
+       15.0,
+       15.0,
+       15.0,
+       15.0
+      ],
+      [
+       15.0,
+       15.0,
+       15.0,
+       15.0
+      ]
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "1",
+    "valid_pixels": 16,
+    "invalid_fraction": 0.0,
+    "abs_rel": 0.5,
+    "rmse": 5.0,
+    "delta1": 0.0,
+    "median_depth": 10.0
+   }
+  ]
+ },
+ "gaps.depth_relative": {
+  "inputs": [
+   [
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "target": [
+      [
+       10.0,
+       10.0,
+       10.0,
+       10.0
+      ],
+      [
+       10.0,
+       10.0,
+       10.0,
+       10.0
+      ],
+      [
+       10.0,
+       10.0,
+       10.0,
+       10.0
+      ],
+      [
+       10.0,
+       10.0,
+       10.0,
+       10.0
+      ]
+     ],
+     "scene": "street"
+    }
+   ],
+   [
+    {
+     "depth": [
+      [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ]
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "1",
+    "valid_pixels": 16,
+    "invalid_fraction": 0.0,
+    "median_depth": 10.0,
+    "aligned_abs_rel": 1.0,
+    "aligned_delta1": 0.0,
+    "alignment_failed": true
+   }
+  ]
+ },
+ "gaps.stereo": {
+  "inputs": [
+   [
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "right_file_name": "y",
+     "target": [
+      [
+       80.0,
+       80.0,
+       80.0,
+       80.0
+      ],
+      [
+       80.0,
+       80.0,
+       80.0,
+       80.0
+      ],
+      [
+       80.0,
+       80.0,
+       80.0,
+       80.0
+      ],
+      [
+       80.0,
+       80.0,
+       80.0,
+       80.0
+      ]
+     ]
+    }
+   ],
+   [
+    {
+     "disparity": [
+      [
+       120.0,
+       82.0,
+       82.0,
+       82.0
+      ],
+      [
+       82.0,
+       82.0,
+       82.0,
+       82.0
+      ],
+      [
+       82.0,
+       82.0,
+       82.0,
+       82.0
+      ],
+      [
+       82.0,
+       82.0,
+       82.0,
+       82.0
+      ]
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "1",
+    "valid_pixels": 16,
+    "invalid_count": 0,
+    "epe_sum": 70.0,
+    "d1_count": 1,
+    "bad_1px_count": 16,
+    "bad_3px_count": 1,
+    "median_disparity": 80.0
+   }
+  ]
+ },
+ "gaps.stereo_quiet": {
+  "inputs": [
+   [
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "right_file_name": "y",
+     "target": [
+      [
+       80.0,
+       80.0,
+       80.0,
+       80.0
+      ],
+      [
+       80.0,
+       80.0,
+       80.0,
+       80.0
+      ],
+      [
+       80.0,
+       80.0,
+       80.0,
+       80.0
+      ],
+      [
+       80.0,
+       80.0,
+       80.0,
+       80.0
+      ]
+     ]
+    }
+   ],
+   [
+    {
+     "disparity": [
+      [
+       80.5,
+       80.5,
+       80.5,
+       80.5
+      ],
+      [
+       80.5,
+       80.5,
+       80.5,
+       80.5
+      ],
+      [
+       80.5,
+       80.5,
+       80.5,
+       80.5
+      ],
+      [
+       80.5,
+       80.5,
+       80.5,
+       80.5
+      ]
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "1",
+    "valid_pixels": 16,
+    "invalid_count": 0,
+    "epe_sum": 8.0,
+    "d1_count": 0,
+    "bad_1px_count": 0,
+    "bad_3px_count": 0,
+    "median_disparity": 80.0
+   }
+  ]
+ },
+ "gaps.retrieval": {
+  "inputs": [
+   [
+    {
+     "sample_id": "a1",
+     "file_name": "x",
+     "identity": "cat"
+    },
+    {
+     "sample_id": "a2",
+     "file_name": "x",
+     "identity": "cat"
+    },
+    {
+     "sample_id": "b1",
+     "file_name": "x",
+     "identity": "dog"
+    },
+    {
+     "sample_id": "b2",
+     "file_name": "x",
+     "identity": "dog"
+    }
+   ],
+   [
+    {
+     "embedding": [
+      1,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0.8,
+      -0.6
+     ]
+    },
+    {
+     "embedding": [
+      0.9,
+      0.1
+     ]
+    },
+    {
+     "embedding": [
+      0.85,
+      0.2
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "a1",
+    "identity": "cat",
+    "evaluable": true,
+    "average_precision": 0.3333333333333333,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -0.19388373467361886,
+    "nearest_identity": "dog"
+   },
+   {
+    "sample_id": "a2",
+    "identity": "cat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 0.07115192790601277,
+    "nearest_identity": "cat"
+   },
+   {
+    "sample_id": "b1",
+    "identity": "dog",
+    "evaluable": true,
+    "average_precision": 0.5,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -0.001127080860347407,
+    "nearest_identity": "cat"
+   },
+   {
+    "sample_id": "b2",
+    "identity": "dog",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 0.01933948547969555,
+    "nearest_identity": "dog"
+   }
+  ]
+ },
+ "tasks.semantic": {
+  "inputs": [
+   [
+    {
+     "sample_id": "s0",
+     "file_name": "x",
+     "target": [
+      [
+       255,
+       1,
+       2,
+       2,
+       0,
+       0,
+       2
+      ],
+      [
+       2,
+       0,
+       0,
+       2,
+       1,
+       0,
+       2
+      ],
+      [
+       0,
+       1,
+       1,
+       1,
+       0,
+       0,
+       2
+      ],
+      [
+       2,
+       2,
+       1,
+       2,
+       0,
+       1,
+       2
+      ],
+      [
+       0,
+       0,
+       0,
+       1,
+       2,
+       0,
+       1
+      ],
+      [
+       1,
+       2,
+       0,
+       1,
+       0,
+       0,
+       2
+      ]
+     ]
+    },
+    {
+     "sample_id": "s1",
+     "file_name": "x",
+     "target": [
+      [
+       255,
+       2,
+       0,
+       0,
+       2,
+       2,
+       1
+      ],
+      [
+       0,
+       0,
+       1,
+       2,
+       0,
+       0,
+       2
+      ],
+      [
+       2,
+       0,
+       1,
+       1,
+       1,
+       0,
+       1
+      ],
+      [
+       0,
+       1,
+       1,
+       1,
+       0,
+       1,
+       1
+      ],
+      [
+       2,
+       1,
+       0,
+       2,
+       1,
+       1,
+       0
+      ],
+      [
+       1,
+       2,
+       2,
+       0,
+       1,
+       0,
+       2
+      ]
+     ]
+    },
+    {
+     "sample_id": "s2",
+     "file_name": "x",
+     "target": [
+      [
+       255,
+       0,
+       0,
+       2,
+       2,
+       2,
+       2
+      ],
+      [
+       1,
+       2,
+       1,
+       1,
+       1,
+       1,
+       1
+      ],
+      [
+       2,
+       1,
+       0,
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       2,
+       2,
+       0,
+       1,
+       2,
+       2,
+       1
+      ],
+      [
+       2,
+       0,
+       1,
+       2,
+       1,
+       0,
+       2
+      ],
+      [
+       0,
+       1,
+       2,
+       1,
+       0,
+       0,
+       2
+      ]
+     ]
+    }
+   ],
+   [
+    {
+     "mask": [
+      [
+       255,
+       1,
+       1,
+       2,
+       2,
+       0,
+       2
+      ],
+      [
+       2,
+       2,
+       0,
+       2,
+       1,
+       2,
+       2
+      ],
+      [
+       2,
+       1,
+       1,
+       1,
+       0,
+       0,
+       2
+      ],
+      [
+       2,
+       2,
+       1,
+       2,
+       0,
+       1,
+       2
+      ],
+      [
+       1,
+       0,
+       2,
+       1,
+       1,
+       0,
+       1
+      ],
+      [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0,
+       2
+      ]
+     ]
+    },
+    {
+     "mask": [
+      [
+       255,
+       2,
+       0,
+       1,
+       2,
+       2,
+       1
+      ],
+      [
+       0,
+       1,
+       1,
+       2,
+       0,
+       0,
+       2
+      ],
+      [
+       2,
+       0,
+       2,
+       2,
+       1,
+       0,
+       1
+      ],
+      [
+       0,
+       1,
+       1,
+       1,
+       0,
+       1,
+       1
+      ],
+      [
+       2,
+       2,
+       0,
+       2,
+       2,
+       1,
+       0
+      ],
+      [
+       1,
+       2,
+       2,
+       0,
+       1,
+       2,
+       2
+      ]
+     ]
+    },
+    {
+     "mask": [
+      [
+       255,
+       1,
+       0,
+       2,
+       2,
+       2,
+       2
+      ],
+      [
+       1,
+       2,
+       1,
+       1,
+       1,
+       1,
+       2
+      ],
+      [
+       2,
+       2,
+       2,
+       0,
+       0,
+       0,
+       1
+      ],
+      [
+       2,
+       0,
+       0,
+       2,
+       2,
+       2,
+       1
+      ],
+      [
+       2,
+       0,
+       1,
+       2,
+       1,
+       0,
+       2
+      ],
+      [
+       0,
+       1,
+       2,
+       1,
+       0,
+       0,
+       2
+      ]
+     ]
+    }
+   ],
+   {
+    "class_ids": [
+     0,
+     1,
+     2
+    ],
+    "ignore_index": 255
+   }
+  ],
+  "measurements": [
+   {
+    "sample_id": "s0",
+    "class_counts": {
+     "0": {
+      "intersection": 10,
+      "union": 17,
+      "target": 16
+     },
+     "1": {
+      "intersection": 11,
+      "union": 14,
+      "target": 11
+     },
+     "2": {
+      "intersection": 11,
+      "union": 19,
+      "target": 14
+     }
+    },
+    "confusions": {
+     "0": {
+      "class": 2,
+      "pixels": 5
+     },
+     "2": {
+      "class": 1,
+      "pixels": 2
+     }
+    },
+    "mean_iou": 0.6509656494176618,
+    "valid_pixels": 41,
+    "correct_pixels": 32,
+    "pixel_accuracy": 0.7804878048780488
+   },
+   {
+    "sample_id": "s1",
+    "class_counts": {
+     "0": {
+      "intersection": 11,
+      "union": 14,
+      "target": 14
+     },
+     "1": {
+      "intersection": 12,
+      "union": 18,
+      "target": 16
+     },
+     "2": {
+      "intersection": 11,
+      "union": 16,
+      "target": 11
+     }
+    },
+    "confusions": {
+     "0": {
+      "class": 1,
+      "pixels": 2
+     },
+     "1": {
+      "class": 2,
+      "pixels": 4
+     }
+    },
+    "mean_iou": 0.7132936507936508,
+    "valid_pixels": 41,
+    "correct_pixels": 34,
+    "pixel_accuracy": 0.8292682926829268
+   },
+   {
+    "sample_id": "s2",
+    "class_counts": {
+     "0": {
+      "intersection": 9,
+      "union": 13,
+      "target": 11
+     },
+     "1": {
+      "intersection": 11,
+      "union": 16,
+      "target": 15
+     },
+     "2": {
+      "intersection": 14,
+      "union": 19,
+      "target": 15
+     }
+    },
+    "confusions": {
+     "0": {
+      "class": 1,
+      "pixels": 1
+     },
+     "1": {
+      "class": 2,
+      "pixels": 3
+     },
+     "2": {
+      "class": 0,
+      "pixels": 1
+     }
+    },
+    "mean_iou": 0.7055499325236166,
+    "valid_pixels": 41,
+    "correct_pixels": 34,
+    "pixel_accuracy": 0.8292682926829268
+   }
+  ]
+ },
+ "tasks.instance": {
+  "inputs": [
+   [
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "annotations": [
+      {
+       "class_id": 1,
+       "mask": {
+        "size": [
+         10,
+         10
+        ],
+        "counts": [
+         0,
+         4,
+         6,
+         4,
+         6,
+         4,
+         6,
+         4,
+         66
+        ]
+       }
+      },
+      {
+       "class_id": 1,
+       "mask": {
+        "size": [
+         10,
+         10
+        ],
+        "counts": [
+         66,
+         4,
+         6,
+         4,
+         6,
+         4,
+         6,
+         4
+        ]
+       }
+      },
+      {
+       "class_id": 1,
+       "mask": {
+        "size": [
+         10,
+         10
+        ],
+        "counts": [
+         60,
+         4,
+         6,
+         4,
+         6,
+         4,
+         6,
+         4,
+         6
+        ]
+       },
+       "iscrowd": true
+      }
+     ]
+    }
+   ],
+   [
+    {
+     "instances": [
+      {
+       "class_id": 1,
+       "score": 0.9,
+       "mask": [
+        [
+         true,
+         true,
+         true,
+         true,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         true,
+         true,
+         true,
+         true,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         true,
+         true,
+         true,
+         true,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         true,
+         true,
+         true,
+         true,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         true,
+         true,
+         true,
+         true,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ]
+       ]
+      },
+      {
+       "class_id": 1,
+       "score": 0.8,
+       "mask": [
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ]
+       ]
+      },
+      {
+       "class_id": 2,
+       "score": 0.7,
+       "mask": [
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         false
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true
+        ],
+        [
+         false,
+         false,
+         false,
+         false,
+         false,
+         false,
+         true,
+         true,
+         true,
+         true
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "1",
+    "targets_per_class": {
+     "1": 2
+    },
+    "num_targets": 2,
+    "predictions": [
+     {
+      "class_id": 1,
+      "score": 0.9,
+      "iou": 0.8,
+      "outcomes": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       0,
+       0,
+       0
+      ],
+      "class_confused": false
+     },
+     {
+      "class_id": 1,
+      "score": 0.8,
+      "iou": 0.0,
+      "outcomes": [
+       -1,
+       -1,
+       -1,
+       -1,
+       -1,
+       -1,
+       -1,
+       -1,
+       -1,
+       -1
+      ],
+      "class_confused": false
+     },
+     {
+      "class_id": 2,
+      "score": 0.7,
+      "iou": 0.0,
+      "outcomes": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "class_confused": true
+     }
+    ],
+    "targets_per_size": {
+     "small": 2,
+     "medium": 0,
+     "large": 0
+    }
+   }
+  ]
+ },
+ "tasks.grounding": {
+  "inputs": [
+   [
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "grounding": {
+      "expression_id": 0,
+      "expression": "the car",
+      "regions": [
+       {
+        "bbox": [
+         0,
+         0,
+         10,
+         10
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "image_id": 2,
+     "file_name": "x",
+     "grounding": {
+      "expression_id": 0,
+      "expression": "a dog",
+      "regions": []
+     }
+    },
+    {
+     "image_id": 3,
+     "file_name": "x",
+     "grounding": {
+      "expression_id": 0,
+      "expression": "the bus",
+      "regions": [
+       {
+        "bbox": [
+         0,
+         0,
+         10,
+         10
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   [
+    {
+     "boxes": [
+      {
+       "box": [
+        1,
+        1,
+        10,
+        10
+       ],
+       "score": 0.9
+      }
+     ],
+     "no_target": false
+    },
+    {
+     "boxes": [
+      {
+       "box": [
+        0,
+        0,
+        5,
+        5
+       ],
+       "score": 0.8
+      }
+     ],
+     "no_target": false
+    },
+    {
+     "boxes": [
+      {
+       "box": [
+        20,
+        20,
+        30,
+        30
+       ],
+       "score": 0.9
+      }
+     ],
+     "no_target": false
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "1:0:0",
+    "targets_per_class": {
+     "0": 1
+    },
+    "num_targets": 1,
+    "predictions": [
+     {
+      "class_id": 0,
+      "score": 0.9,
+      "iou": 0.81,
+      "outcomes": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       0,
+       0,
+       0
+      ],
+      "class_confused": false
+     }
+    ],
+    "gt_nt": false,
+    "pred_nt": false,
+    "top1_iou": 0.81,
+    "correct": true
+   },
+   {
+    "sample_id": "2:0:0",
+    "targets_per_class": {},
+    "num_targets": 0,
+    "predictions": [
+     {
+      "class_id": 0,
+      "score": 0.8,
+      "iou": 0.0,
+      "outcomes": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "class_confused": false
+     }
+    ],
+    "gt_nt": true,
+    "pred_nt": false,
+    "top1_iou": 0.0,
+    "correct": false
+   },
+   {
+    "sample_id": "3:0:0",
+    "targets_per_class": {
+     "0": 1
+    },
+    "num_targets": 1,
+    "predictions": [
+     {
+      "class_id": 0,
+      "score": 0.9,
+      "iou": 0.0,
+      "outcomes": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "class_confused": false
+     }
+    ],
+    "gt_nt": false,
+    "pred_nt": false,
+    "top1_iou": 0.0,
+    "correct": false
+   }
+  ]
+ },
+ "tasks.depth_metric": {
+  "inputs": [
+   [
+    {
+     "image_id": 1,
+     "file_name": "x",
+     "target": [
+      [
+       3.4838258471651065,
+       7.867504691286891,
+       24.23695949098551,
+       17.882699045866666,
+       3.7297306249715763,
+       13.56068126685774,
+       14.892487646084186,
+       5.632428524475278,
+       22.30273739086722
+      ],
+      [
+       4.296488577720699,
+       12.3456175243742,
+       15.985465296019546,
+       13.488212592011156,
+       18.01715857170608,
+       22.397295831472647,
+       28.73175039024686,
+       9.241833748714953,
+       19.807869005314927
+      ],
+      [
+       21.19026390343451,
+       9.488901721362126,
+       1.043212421756249,
+       29.23034796822597,
+       9.653635467489394,
+       10.105594058995766,
+       26.85962104290956,
+       17.969725256836334,
+       14.66798029027311
+      ],
+      [
+       23.425033279815676,
+       1.8800342222116648,
+       21.50198777401308,
+       11.853071170875653,
+       3.634728691623477,
+       20.15450195540895,
+       28.01245178749928,
+       7.008543874349036,
+       19.272615793774946
+      ],
+      [
+       9.646729629065318,
+       22.51094372201058,
+       21.942779436121405,
+       7.342747312495332,
+       25.066719353955058,
+       20.071914115324052,
+       20.80116832795016,
+       24.782196754945517,
+       13.428614224655396
+      ],
+      [
+       23.00245837349265,
+       26.475925355321362,
+       3.9672777357401574,
+       25.643281786518457,
+       12.42389264633772,
+       14.910833781855974,
+       5.243702522987756,
+       21.254364003465714,
+       9.467379863647679
+      ],
+      [
+       26.263035344014085,
+       8.985856931494236,
+       17.29248184319581,
+       12.590030412783129,
+       18.774375265170736,
+       6.702537953391587,
+       6.22833868444976,
+       22.6589511838453,
+       22.814479132709046
+      ],
+      [
+       17.442358359134456,
+       27.711310641204967,
+       6.967476398641546,
+       25.676132613157893,
+       5.9006320284855,
+       28.96637390593411,
+       19.0870891150784,
+       18.599629852290427,
+       29.14620413084609
+      ]
+     ],
+     "scene": "street"
+    }
+   ],
+   [
+    {
+     "depth": [
+      [
+       4.020908887619903,
+       9.090609505014804,
+       19.979548290993602,
+       17.277885379834174,
+       3.12627008421775,
+       12.029509645356052,
+       13.347245299421951,
+       6.682250509549036,
+       19.11433227423271
+      ],
+      [
+       4.0109482251823785,
+       12.614519154428764,
+       18.898931202351413,
+       16.6492310457435,
+       20.155167338703276,
+       20.07154380622398,
+       30.03163817899394,
+       10.329427247880988,
+       16.308752245045067
+      ],
+      [
+       23.4353273400078,
+       9.163686939818634,
+       1.111402136331581,
+       32.1910892274163,
+       10.629689192071567,
+       10.463053164047537,
+       28.19271358077567,
+       15.978093366479264,
+       15.002913736783352
+      ],
+      [
+       20.062001105496176,
+       1.9107467449003281,
+       22.390239544275854,
+       13.611440703350246,
+       3.5516720763888747,
+       16.301368067638524,
+       29.062567731999078,
+       6.254106516979531,
+       21.846779786966586
+      ],
+      [
+       9.404729393480798,
+       21.86291947109643,
+       26.534406111868797,
+       7.17266505205526,
+       23.98842954445325,
+       19.200971299606167,
+       21.14115316172626,
+       20.866149931599004,
+       14.046818388559297
+      ],
+      [
+       27.93976027662539,
+       27.88748744103577,
+       4.501906469947377,
+       31.44413314187711,
+       14.647172141385896,
+       16.920856740498238,
+       6.113756956257709,
+       24.847681378659356,
+       8.654982460451874
+      ],
+      [
+       26.706443919479018,
+       8.574507205445189,
+       15.870693677081649,
+       13.31015764652122,
+       17.705149535255362,
+       7.227986402883174,
+       6.6150402802393735,
+       19.191668015950313,
+       22.79367103191382
+      ],
+      [
+       17.013881476315753,
+       30.981067528675627,
+       5.850309698050548,
+       22.493092689498177,
+       6.08159765763742,
+       28.446925078158163,
+       20.98446041173524,
+       17.665658915585542,
+       25.90364362095466
+      ]
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "1",
+    "valid_pixels": 72,
+    "invalid_fraction": 0.0,
+    "abs_rel": 0.09734958600825555,
+    "rmse": 2.0968589672585973,
+    "delta1": 1.0,
+    "median_depth": 17.66252870250056
+   }
+  ]
+ },
+ "tasks.retrieval": {
+  "inputs": [
+   [
+    {
+     "sample_id": "s0",
+     "file_name": "x",
+     "identity": 0
+    },
+    {
+     "sample_id": "s1",
+     "file_name": "x",
+     "identity": 1
+    },
+    {
+     "sample_id": "s2",
+     "file_name": "x",
+     "identity": 2
+    },
+    {
+     "sample_id": "s3",
+     "file_name": "x",
+     "identity": 0
+    },
+    {
+     "sample_id": "s4",
+     "file_name": "x",
+     "identity": 1
+    },
+    {
+     "sample_id": "s5",
+     "file_name": "x",
+     "identity": 2
+    },
+    {
+     "sample_id": "s6",
+     "file_name": "x",
+     "identity": 0
+    },
+    {
+     "sample_id": "s7",
+     "file_name": "x",
+     "identity": 1
+    },
+    {
+     "sample_id": "s8",
+     "file_name": "x",
+     "identity": 2
+    },
+    {
+     "sample_id": "g",
+     "file_name": "x",
+     "identity": 9,
+     "role": "gallery"
+    }
+   ],
+   [
+    {
+     "embedding": [
+      -0.8019314252534474,
+      -1.324358995628145,
+      -0.24836162209524854,
+      0.4204452380655215
+     ]
+    },
+    {
+     "embedding": [
+      2.136046532489643,
+      1.1097063993218081,
+      0.44735267946376756,
+      0.21521964465572163
+     ]
+    },
+    {
+     "embedding": [
+      2.7487457707345913,
+      3.6347830429585777,
+      2.272768775844722,
+      0.7666713359692283
+     ]
+    },
+    {
+     "embedding": [
+      -0.9582652054360887,
+      1.6000190889991115,
+      0.2028824405086084,
+      -1.7321348424395848
+     ]
+    },
+    {
+     "embedding": [
+      0.9163038071829742,
+      -0.16322597344474854,
+      0.3707119059384455,
+      0.5119941767231426
+     ]
+    },
+    {
+     "embedding": [
+      1.2866866283677565,
+      2.5533784703532896,
+      1.9369140280747108,
+      1.4105687419673951
+     ]
+    },
+    {
+     "embedding": [
+      0.40963782655711695,
+      0.8298553070613239,
+      -1.643023371405677,
+      -0.256730126365494
+     ]
+    },
+    {
+     "embedding": [
+      0.01925264395598747,
+      0.826844775137968,
+      -0.2894187467538587,
+      1.020690394037591
+     ]
+    },
+    {
+     "embedding": [
+      1.9621142589559317,
+      1.695662249041511,
+      0.9520734948797538,
+      1.6038096695269073
+     ]
+    },
+    {
+     "embedding": [
+      -1.091328901695709,
+      -1.3552087462047395,
+      0.22478573245989314,
+      -1.109349937891366
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "s0",
+    "identity": "0",
+    "evaluable": true,
+    "average_precision": 0.325,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.002242031661777,
+    "nearest_identity": "9"
+   },
+   {
+    "sample_id": "s1",
+    "identity": "1",
+    "evaluable": true,
+    "average_precision": 0.3666666666666667,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -0.13379531271960732,
+    "nearest_identity": "2"
+   },
+   {
+    "sample_id": "s2",
+    "identity": "2",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 0.07669493646483849,
+    "nearest_identity": "2"
+   },
+   {
+    "sample_id": "s3",
+    "identity": "0",
+    "evaluable": true,
+    "average_precision": 0.625,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 0.039334508103257615,
+    "nearest_identity": "0"
+   },
+   {
+    "sample_id": "s4",
+    "identity": "1",
+    "evaluable": true,
+    "average_precision": 0.45,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -0.007794622523600081,
+    "nearest_identity": "2"
+   },
+   {
+    "sample_id": "s5",
+    "identity": "2",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 0.21621267705919933,
+    "nearest_identity": "2"
+   },
+   {
+    "sample_id": "s6",
+    "identity": "0",
+    "evaluable": true,
+    "average_precision": 0.375,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -0.1391117901755774,
+    "nearest_identity": "1"
+   },
+   {
+    "sample_id": "s7",
+    "identity": "1",
+    "evaluable": true,
+    "average_precision": 0.26666666666666666,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -0.33465587466788893,
+    "nearest_identity": "2"
+   },
+   {
+    "sample_id": "s8",
+    "identity": "2",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 0.048052525918116595,
+    "nearest_identity": "2"
+   },
+   {
+    "sample_id": "g",
+    "identity": "9",
+    "evaluable": false
+   }
+  ]
+ },
+ "astra.trace3": {
+  "inputs": [
+   [
+    {
+     "sample_id": "img-red",
+     "role": "gallery",
+     "identity": "id-red",
+     "file_name": "red.jpg",
+     "image_attr_values": [
+      0,
+      -1
+     ],
+     "image_accessory_ids": [],
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "img-blue",
+     "role": "gallery",
+     "identity": "id-blue",
+     "file_name": "blue.jpg",
+     "image_attr_values": [
+      1,
+      -1
+     ],
+     "image_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "img-white",
+     "role": "gallery",
+     "identity": "id-white",
+     "file_name": "white.jpg",
+     "image_attr_values": [
+      -1,
+      1
+     ],
+     "image_accessory_ids": [],
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "img-black",
+     "role": "gallery",
+     "identity": "id-black",
+     "file_name": "black.jpg",
+     "image_attr_values": [
+      -1,
+      0
+     ],
+     "image_accessory_ids": [],
+     "embedding": [
+      0,
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "sample_id": "img-hat",
+     "role": "gallery",
+     "identity": "id-hat",
+     "file_name": "hat.jpg",
+     "image_attr_values": [
+      -1,
+      -1
+     ],
+     "image_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-0",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q0.jpg",
+     "caption": "red top 0",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-1",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q1.jpg",
+     "caption": "red top 1",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-2",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q2.jpg",
+     "caption": "red top 2",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-3",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q3.jpg",
+     "caption": "red top 3",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-4",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q4.jpg",
+     "caption": "red top 4",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-5",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q5.jpg",
+     "caption": "red top 5",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-6",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q6.jpg",
+     "caption": "red top 6",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-7",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q7.jpg",
+     "caption": "red top 7",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-8",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q8.jpg",
+     "caption": "red top 8",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-9",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q9.jpg",
+     "caption": "red top 9",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-10",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q10.jpg",
+     "caption": "red top 10",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-11",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q11.jpg",
+     "caption": "red top 11",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-12",
+     "role": "query",
+     "identity": "id-black",
+     "file_name": "q12.jpg",
+     "caption": "black shoes 0",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      0
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-13",
+     "role": "query",
+     "identity": "id-black",
+     "file_name": "q13.jpg",
+     "caption": "black shoes 1",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      0
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-14",
+     "role": "query",
+     "identity": "id-black",
+     "file_name": "q14.jpg",
+     "caption": "black shoes 2",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      0
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-15",
+     "role": "query",
+     "identity": "id-black",
+     "file_name": "q15.jpg",
+     "caption": "black shoes 3",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      0
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-16",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q16.jpg",
+     "caption": "a hat 0",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-17",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q17.jpg",
+     "caption": "a hat 1",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-18",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q18.jpg",
+     "caption": "a hat 2",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-19",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q19.jpg",
+     "caption": "a hat 3",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-20",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q20.jpg",
+     "caption": "a hat 4",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-21",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q21.jpg",
+     "caption": "a hat 5",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-22",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q22.jpg",
+     "caption": "a hat 6",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-23",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q23.jpg",
+     "caption": "a hat 7",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   ],
+   [
+    {
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   ],
+   {
+    "trace_depth": 3
+   }
+  ],
+  "measurements": [
+   {
+    "sample_id": "img-red",
+    "identity": "id-red",
+    "evaluable": false
+   },
+   {
+    "sample_id": "img-blue",
+    "identity": "id-blue",
+    "evaluable": false
+   },
+   {
+    "sample_id": "img-white",
+    "identity": "id-white",
+    "evaluable": false
+   },
+   {
+    "sample_id": "img-black",
+    "identity": "id-black",
+    "evaluable": false
+   },
+   {
+    "sample_id": "img-hat",
+    "identity": "id-hat",
+    "evaluable": false
+   },
+   {
+    "sample_id": "q-0",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue",
+    "top_ids": [
+     "img-blue",
+     "img-black",
+     "img-hat"
+    ],
+    "gt_ids": [
+     "img-red"
+    ]
+   },
+   {
+    "sample_id": "q-1",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue",
+    "top_ids": [
+     "img-blue",
+     "img-black",
+     "img-hat"
+    ],
+    "gt_ids": [
+     "img-red"
+    ]
+   },
+   {
+    "sample_id": "q-2",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue",
+    "top_ids": [
+     "img-blue",
+     "img-black",
+     "img-hat"
+    ],
+    "gt_ids": [
+     "img-red"
+    ]
+   },
+   {
+    "sample_id": "q-3",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue",
+    "top_ids": [
+     "img-blue",
+     "img-black",
+     "img-hat"
+    ],
+    "gt_ids": [
+     "img-red"
+    ]
+   },
+   {
+    "sample_id": "q-4",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue",
+    "top_ids": [
+     "img-blue",
+     "img-black",
+     "img-hat"
+    ],
+    "gt_ids": [
+     "img-red"
+    ]
+   },
+   {
+    "sample_id": "q-5",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue",
+    "top_ids": [
+     "img-blue",
+     "img-black",
+     "img-hat"
+    ],
+    "gt_ids": [
+     "img-red"
+    ]
+   },
+   {
+    "sample_id": "q-6",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue",
+    "top_ids": [
+     "img-blue",
+     "img-black",
+     "img-hat"
+    ],
+    "gt_ids": [
+     "img-red"
+    ]
+   },
+   {
+    "sample_id": "q-7",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue",
+    "top_ids": [
+     "img-blue",
+     "img-black",
+     "img-hat"
+    ],
+    "gt_ids": [
+     "img-red"
+    ]
+   },
+   {
+    "sample_id": "q-8",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-red",
+    "top_ids": [
+     "img-red",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-red"
+    ]
+   },
+   {
+    "sample_id": "q-9",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-red",
+    "top_ids": [
+     "img-red",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-red"
+    ]
+   },
+   {
+    "sample_id": "q-10",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-red",
+    "top_ids": [
+     "img-red",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-red"
+    ]
+   },
+   {
+    "sample_id": "q-11",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-red",
+    "top_ids": [
+     "img-red",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-red"
+    ]
+   },
+   {
+    "sample_id": "q-12",
+    "identity": "id-black",
+    "evaluable": true,
+    "average_precision": 0.5,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-white",
+    "top_ids": [
+     "img-white",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-black"
+    ]
+   },
+   {
+    "sample_id": "q-13",
+    "identity": "id-black",
+    "evaluable": true,
+    "average_precision": 0.5,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-white",
+    "top_ids": [
+     "img-white",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-black"
+    ]
+   },
+   {
+    "sample_id": "q-14",
+    "identity": "id-black",
+    "evaluable": true,
+    "average_precision": 0.5,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-white",
+    "top_ids": [
+     "img-white",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-black"
+    ]
+   },
+   {
+    "sample_id": "q-15",
+    "identity": "id-black",
+    "evaluable": true,
+    "average_precision": 0.5,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-white",
+    "top_ids": [
+     "img-white",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-black"
+    ]
+   },
+   {
+    "sample_id": "q-16",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat",
+    "top_ids": [
+     "img-hat",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-hat"
+    ]
+   },
+   {
+    "sample_id": "q-17",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat",
+    "top_ids": [
+     "img-hat",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-hat"
+    ]
+   },
+   {
+    "sample_id": "q-18",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat",
+    "top_ids": [
+     "img-hat",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-hat"
+    ]
+   },
+   {
+    "sample_id": "q-19",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat",
+    "top_ids": [
+     "img-hat",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-hat"
+    ]
+   },
+   {
+    "sample_id": "q-20",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat",
+    "top_ids": [
+     "img-hat",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-hat"
+    ]
+   },
+   {
+    "sample_id": "q-21",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat",
+    "top_ids": [
+     "img-hat",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-hat"
+    ]
+   },
+   {
+    "sample_id": "q-22",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat",
+    "top_ids": [
+     "img-hat",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-hat"
+    ]
+   },
+   {
+    "sample_id": "q-23",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat",
+    "top_ids": [
+     "img-hat",
+     "img-black",
+     "img-blue"
+    ],
+    "gt_ids": [
+     "img-hat"
+    ]
+   }
+  ]
+ },
+ "astra.default": {
+  "inputs": [
+   [
+    {
+     "sample_id": "img-red",
+     "role": "gallery",
+     "identity": "id-red",
+     "file_name": "red.jpg",
+     "image_attr_values": [
+      0,
+      -1
+     ],
+     "image_accessory_ids": [],
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "img-blue",
+     "role": "gallery",
+     "identity": "id-blue",
+     "file_name": "blue.jpg",
+     "image_attr_values": [
+      1,
+      -1
+     ],
+     "image_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "img-white",
+     "role": "gallery",
+     "identity": "id-white",
+     "file_name": "white.jpg",
+     "image_attr_values": [
+      -1,
+      1
+     ],
+     "image_accessory_ids": [],
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "img-black",
+     "role": "gallery",
+     "identity": "id-black",
+     "file_name": "black.jpg",
+     "image_attr_values": [
+      -1,
+      0
+     ],
+     "image_accessory_ids": [],
+     "embedding": [
+      0,
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "sample_id": "img-hat",
+     "role": "gallery",
+     "identity": "id-hat",
+     "file_name": "hat.jpg",
+     "image_attr_values": [
+      -1,
+      -1
+     ],
+     "image_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-0",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q0.jpg",
+     "caption": "red top 0",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-1",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q1.jpg",
+     "caption": "red top 1",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-2",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q2.jpg",
+     "caption": "red top 2",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-3",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q3.jpg",
+     "caption": "red top 3",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-4",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q4.jpg",
+     "caption": "red top 4",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-5",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q5.jpg",
+     "caption": "red top 5",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-6",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q6.jpg",
+     "caption": "red top 6",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-7",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q7.jpg",
+     "caption": "red top 7",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-8",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q8.jpg",
+     "caption": "red top 8",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-9",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q9.jpg",
+     "caption": "red top 9",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-10",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q10.jpg",
+     "caption": "red top 10",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-11",
+     "role": "query",
+     "identity": "id-red",
+     "file_name": "q11.jpg",
+     "caption": "red top 11",
+     "query_type": "hard",
+     "text_attr_values": [
+      0,
+      -1
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-12",
+     "role": "query",
+     "identity": "id-black",
+     "file_name": "q12.jpg",
+     "caption": "black shoes 0",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      0
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-13",
+     "role": "query",
+     "identity": "id-black",
+     "file_name": "q13.jpg",
+     "caption": "black shoes 1",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      0
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-14",
+     "role": "query",
+     "identity": "id-black",
+     "file_name": "q14.jpg",
+     "caption": "black shoes 2",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      0
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-15",
+     "role": "query",
+     "identity": "id-black",
+     "file_name": "q15.jpg",
+     "caption": "black shoes 3",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      0
+     ],
+     "text_accessory_ids": [],
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "sample_id": "q-16",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q16.jpg",
+     "caption": "a hat 0",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-17",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q17.jpg",
+     "caption": "a hat 1",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-18",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q18.jpg",
+     "caption": "a hat 2",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-19",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q19.jpg",
+     "caption": "a hat 3",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-20",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q20.jpg",
+     "caption": "a hat 4",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-21",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q21.jpg",
+     "caption": "a hat 5",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-22",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q22.jpg",
+     "caption": "a hat 6",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "sample_id": "q-23",
+     "role": "query",
+     "identity": "id-hat",
+     "file_name": "q23.jpg",
+     "caption": "a hat 7",
+     "query_type": "hard",
+     "text_attr_values": [
+      -1,
+      -1
+     ],
+     "text_accessory_ids": [
+      1
+     ],
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   ],
+   [
+    {
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "embedding": [
+      0,
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "sample_id": "img-red",
+    "identity": "id-red",
+    "evaluable": false
+   },
+   {
+    "sample_id": "img-blue",
+    "identity": "id-blue",
+    "evaluable": false
+   },
+   {
+    "sample_id": "img-white",
+    "identity": "id-white",
+    "evaluable": false
+   },
+   {
+    "sample_id": "img-black",
+    "identity": "id-black",
+    "evaluable": false
+   },
+   {
+    "sample_id": "img-hat",
+    "identity": "id-hat",
+    "evaluable": false
+   },
+   {
+    "sample_id": "q-0",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue"
+   },
+   {
+    "sample_id": "q-1",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue"
+   },
+   {
+    "sample_id": "q-2",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue"
+   },
+   {
+    "sample_id": "q-3",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue"
+   },
+   {
+    "sample_id": "q-4",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue"
+   },
+   {
+    "sample_id": "q-5",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue"
+   },
+   {
+    "sample_id": "q-6",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue"
+   },
+   {
+    "sample_id": "q-7",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 0.25,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-blue"
+   },
+   {
+    "sample_id": "q-8",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-red"
+   },
+   {
+    "sample_id": "q-9",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-red"
+   },
+   {
+    "sample_id": "q-10",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-red"
+   },
+   {
+    "sample_id": "q-11",
+    "identity": "id-red",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-red"
+   },
+   {
+    "sample_id": "q-12",
+    "identity": "id-black",
+    "evaluable": true,
+    "average_precision": 0.5,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-white"
+   },
+   {
+    "sample_id": "q-13",
+    "identity": "id-black",
+    "evaluable": true,
+    "average_precision": 0.5,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-white"
+   },
+   {
+    "sample_id": "q-14",
+    "identity": "id-black",
+    "evaluable": true,
+    "average_precision": 0.5,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-white"
+   },
+   {
+    "sample_id": "q-15",
+    "identity": "id-black",
+    "evaluable": true,
+    "average_precision": 0.5,
+    "recall_at_1": false,
+    "recall_at_5": true,
+    "margin": -1.0,
+    "nearest_identity": "id-white"
+   },
+   {
+    "sample_id": "q-16",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat"
+   },
+   {
+    "sample_id": "q-17",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat"
+   },
+   {
+    "sample_id": "q-18",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat"
+   },
+   {
+    "sample_id": "q-19",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat"
+   },
+   {
+    "sample_id": "q-20",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat"
+   },
+   {
+    "sample_id": "q-21",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat"
+   },
+   {
+    "sample_id": "q-22",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat"
+   },
+   {
+    "sample_id": "q-23",
+    "identity": "id-hat",
+    "evaluable": true,
+    "average_precision": 1.0,
+    "recall_at_1": true,
+    "recall_at_5": true,
+    "margin": 1.0,
+    "nearest_identity": "id-hat"
+   }
+  ]
+ },
+ "flows.proxy": {
+  "inputs": [
+   [
+    {
+     "image_id": 0,
+     "file_name": "0.jpg",
+     "grounding": {
+      "expression_id": 0,
+      "sent_id": 0,
+      "expression": "object",
+      "regions": [
+       {
+        "mask": {
+         "size": [
+          2,
+          2
+         ],
+         "counts": [
+          1,
+          3
+         ]
+        }
+       }
+      ]
+     },
+     "embedding": [
+      1,
+      0
+     ],
+     "embedding_space": "fixture-v1"
+    },
+    {
+     "image_id": 1,
+     "file_name": "1.jpg",
+     "grounding": {
+      "expression_id": 0,
+      "sent_id": 0,
+      "expression": "object",
+      "regions": [
+       {
+        "mask": {
+         "size": [
+          2,
+          2
+         ],
+         "counts": [
+          1,
+          3
+         ]
+        }
+       }
+      ]
+     },
+     "embedding": [
+      1,
+      0
+     ],
+     "embedding_space": "fixture-v1"
+    }
+   ],
+   [
+    {
+     "no_target": true
+    },
+    {
+     "mask": [
+      [
+       false,
+       true
+      ],
+      [
+       true,
+       true
+      ]
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "img_id": 0,
+    "expr_id": 0,
+    "sent_id": 0,
+    "gt_nt": false,
+    "pred_nt": true,
+    "I": 0,
+    "U": 0,
+    "cIoU": 0.0
+   },
+   {
+    "img_id": 1,
+    "expr_id": 0,
+    "sent_id": 0,
+    "gt_nt": false,
+    "pred_nt": false,
+    "I": 3,
+    "U": 3,
+    "cIoU": 1.0
+   }
+  ]
+ },
+ "support.referring": {
+  "inputs": [
+   [
+    {
+     "image_id": 10,
+     "file_name": "0.jpg",
+     "grounding": {
+      "expression_id": 0,
+      "sent_id": 0,
+      "expression": "object 0",
+      "regions": []
+     }
+    },
+    {
+     "image_id": 10,
+     "file_name": "0.jpg",
+     "grounding": {
+      "expression_id": 1,
+      "sent_id": 0,
+      "expression": "object 1",
+      "regions": []
+     }
+    },
+    {
+     "image_id": 10,
+     "file_name": "0.jpg",
+     "grounding": {
+      "expression_id": 2,
+      "sent_id": 0,
+      "expression": "object 2",
+      "regions": [
+       {
+        "mask": {
+         "size": [
+          2,
+          2
+         ],
+         "counts": [
+          1,
+          3
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "image_id": 10,
+     "file_name": "0.jpg",
+     "grounding": {
+      "expression_id": 3,
+      "sent_id": 0,
+      "expression": "object 3",
+      "regions": [
+       {
+        "mask": {
+         "size": [
+          2,
+          2
+         ],
+         "counts": [
+          1,
+          3
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "image_id": 10,
+     "file_name": "0.jpg",
+     "grounding": {
+      "expression_id": 4,
+      "sent_id": 0,
+      "expression": "object 4",
+      "regions": [
+       {
+        "mask": {
+         "size": [
+          2,
+          2
+         ],
+         "counts": [
+          1,
+          3
+         ]
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    {
+     "no_target": true
+    },
+    {
+     "mask": [
+      [
+       false,
+       false
+      ],
+      [
+       true,
+       false
+      ]
+     ]
+    },
+    {
+     "no_target": true
+    },
+    {
+     "mask": [
+      [
+       false,
+       false
+      ],
+      [
+       true,
+       false
+      ]
+     ]
+    },
+    {
+     "mask": [
+      [
+       false,
+       true
+      ],
+      [
+       true,
+       true
+      ]
+     ]
+    }
+   ],
+   null
+  ],
+  "measurements": [
+   {
+    "img_id": 10,
+    "expr_id": 0,
+    "sent_id": 0,
+    "gt_nt": true,
+    "pred_nt": true,
+    "I": 0,
+    "U": 0,
+    "cIoU": 1.0
+   },
+   {
+    "img_id": 10,
+    "expr_id": 1,
+    "sent_id": 0,
+    "gt_nt": true,
+    "pred_nt": false,
+    "I": 0,
+    "U": 0,
+    "cIoU": 0.0
+   },
+   {
+    "img_id": 10,
+    "expr_id": 2,
+    "sent_id": 0,
+    "gt_nt": false,
+    "pred_nt": true,
+    "I": 0,
+    "U": 0,
+    "cIoU": 0.0
+   },
+   {
+    "img_id": 10,
+    "expr_id": 3,
+    "sent_id": 0,
+    "gt_nt": false,
+    "pred_nt": false,
+    "I": 1,
+    "U": 3,
+    "cIoU": 0.3333333333333333
+   },
+   {
+    "img_id": 10,
+    "expr_id": 4,
+    "sent_id": 0,
+    "gt_nt": false,
+    "pred_nt": false,
+    "I": 3,
+    "U": 3,
+    "cIoU": 1.0
+   }
+  ]
+ }
+}

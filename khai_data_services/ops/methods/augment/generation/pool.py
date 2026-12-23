@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 def build_pool(rows: Iterable[Mapping[str, Any]], images: str | Path, vocab: Vocab, protected: Iterable[str] = (),
                min_height: int = 120) -> list[dict[str, Any]]:
     """Pool records ``{image, dataset, person_key, size, image_attributes, image_accessories, image_accessory_ids}``."""
-    from PIL import Image
+    from PIL import Image  # noqa: PLC0415 -- Pillow is only needed when an image is decoded
 
     protected, root = set(protected), Path(images)
     seen, pool, skipped = set(), [], collections.Counter()

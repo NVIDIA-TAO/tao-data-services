@@ -24,7 +24,6 @@ confused partners). Plans are assumed to target well-defined classes; every repo
 import collections
 import random
 from dataclasses import asdict, dataclass, field
-from typing import Dict, FrozenSet, List, Optional, Set
 
 from khai_data_services.ops.methods.augment.generation.vocab import Vocab, norm
 
@@ -43,7 +42,7 @@ class Finding:
     """One policy decision, reported back to the planner."""
 
     rule: str                 # R0..R3, R- (note)
-    target: Optional[int]     # index in plan["targets"]; None for plan- or pool-level findings
+    target: int | None     # index in plan["targets"]; None for plan- or pool-level findings
     action: str               # rejected | rerouted | removed | info
     message: str
 
@@ -55,13 +54,13 @@ class PolicyConfig:
     mode: str = "fix"                             # fix | strict
     min_color_share: float = 0.01                 # R3: a color must cover this share of real images of that garment
     max_n: int = 20_000                           # R0: the largest n a target may ask for
-    test_person_keys: Set[str] = field(default_factory=set)   # R2
+    test_person_keys: set[str] = field(default_factory=set)   # R2
 
 
 class PlanRejected(Exception):
     """The plan broke a rule that cannot be (or, in strict mode, may not be) repaired."""
 
-    def __init__(self, findings: List[Finding]):
+    def __init__(self, findings: list[Finding]):
         self.findings = findings
         super().__init__("; ".join(f"[{f.rule}] {f.message}" for f in findings if f.action == "rejected"))
 
@@ -69,15 +68,15 @@ class PlanRejected(Exception):
 class Policy:
     """Applies R0-R3 to a plan, to the source pool and to each sample's requested values."""
 
-    def __init__(self, vocab: Vocab, pool: List[dict], config: Optional[PolicyConfig] = None):
+    def __init__(self, vocab: Vocab, pool: list[dict], config: PolicyConfig | None = None):
         self.vocab = vocab
         self.cfg = config or PolicyConfig()
-        self.findings: List[Finding] = []
+        self.findings: list[Finding] = []
         self.pool = self._filter_pool(pool)
         self.color_prior = self._color_prior(self.pool)
 
     # ------------------------------------------------------------------ R2
-    def _filter_pool(self, pool: List[dict]) -> List[dict]:
+    def _filter_pool(self, pool: list[dict]) -> list[dict]:
         if not self.cfg.test_person_keys:
             self._add("R2", None, "info", "no test identity list given: R2 cannot be checked")
             return pool
@@ -93,8 +92,8 @@ class Policy:
 
     # ------------------------------------------------------------------ R3
     @staticmethod
-    def _color_prior(pool: List[dict]) -> Dict[tuple, collections.Counter]:
-        prior: Dict[tuple, collections.Counter] = collections.defaultdict(collections.Counter)
+    def _color_prior(pool: list[dict]) -> dict[tuple, collections.Counter]:
+        prior: dict[tuple, collections.Counter] = collections.defaultdict(collections.Counter)
         for r in pool:
             a = r["image_attributes"]
             for type_attr, color_attr in COLOR_OF.items():
@@ -103,7 +102,7 @@ class Policy:
                     prior[(type_attr, norm(a[type_attr]))][color] += 1
         return prior
 
-    def realistic_colors(self, type_attr: str, type_value: str) -> Dict[str, float]:
+    def realistic_colors(self, type_attr: str, type_value: str) -> dict[str, float]:
         """Colors real images of this garment type have, with their share (>= ``min_color_share``)."""
         counts = self.color_prior.get((type_attr, norm(type_value)), collections.Counter())
         total = sum(counts.values())
@@ -111,8 +110,8 @@ class Policy:
             return {}
         return {c: n / total for c, n in counts.most_common() if n / total >= self.cfg.min_color_share}
 
-    def fix_colors(self, requested: Dict[str, str], rng: random.Random, fixed: FrozenSet[str] = frozenset(),
-                   only: Optional[Set[str]] = None) -> List[str]:
+    def fix_colors(self, requested: dict[str, str], rng: random.Random, fixed: frozenset[str] = frozenset(),
+                   only: set[str] | None = None) -> list[str]:
         """Give every garment type in ``requested`` a realistic color (in place); returns the changes made.
 
         ``fixed``: attributes the plan asked for explicitly; never changed here. ``only``: restrict to the garments of
@@ -146,7 +145,7 @@ class Policy:
             raise PlanRejected(self.findings)
         return {**plan, "targets": out}
 
-    def _check_target(self, i: int, t: dict) -> Optional[dict]:  # pylint: disable=too-many-return-statements
+    def _check_target(self, i: int, t: dict) -> dict | None:  # pylint: disable=too-many-return-statements
         attr, value = t.get("attr"), t.get("value")
         if attr not in self.vocab.attrs:
             return self._reject("R0", i, f"unknown attribute {attr!r}; expected one of {self.vocab.attrs}")
@@ -178,12 +177,12 @@ class Policy:
         return t
 
     # ------------------------------------------------------------------ helpers
-    def _reject(self, rule: str, target: Optional[int], message: str) -> None:
+    def _reject(self, rule: str, target: int | None, message: str) -> None:
         self._add(rule, target, "rejected", message)
 
-    def _add(self, rule: str, target: Optional[int], action: str, message: str) -> None:
+    def _add(self, rule: str, target: int | None, action: str, message: str) -> None:
         self.findings.append(Finding(rule, target, action, message))
 
-    def report(self) -> List[dict]:
+    def report(self) -> list[dict]:
         """Findings as plain dicts for the run report."""
         return [asdict(f) for f in self.findings]

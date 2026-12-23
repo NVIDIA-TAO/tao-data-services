@@ -7,20 +7,14 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-from khai.core.cv.schema.methods.mining import HybridMiningParams
-from khai.core.cv.schema.mining import (
-    Exclusions,
-    MiningResult,
-    PredictionEvidence,
-    SampleIdentity,
-)
-from khai.core.cv.vocab import Method, Module
-
+from khai.core.cv.schema.mining import Exclusions, PredictionEvidence, SampleIdentity
 from khai.op import registry
-from khai_data_services.ops.methods.mining.base import MiningBatch, MiningSample
-from khai_data_services.ops.methods.mining.hybrid import HybridMining, HybridSelection
-from khai_data_services.ops.methods.mining.utils import embedding, unit_rows
+from khai.op.mining import MiningBatch, MiningSample
 from khai.op.vectors import unit
+from khai_data_services.contracts import MiningResult
+from khai_data_services.ops.methods.mining.hybrid import HybridMining, HybridSelection
+from khai_data_services.ops.methods.mining.params import HybridMiningParams
+from khai_data_services.ops.methods.mining.utils import embedding
 
 
 def policy(**changes):
@@ -47,6 +41,31 @@ def sample(key, vector, uncertainty=0.5):
 
 def batch(candidates, queries=()):
     return MiningBatch(candidates, queries, "space", "model", "context")
+
+
+def test_without_a_cap_retrieval_takes_each_querys_neighbors_and_exploration_needs_one():
+    queries = [sample("q", [1, 0])]
+    candidates = [sample(f"c{n}", [1, 0.05 * n]) for n in range(1, 5)]
+    result = mine(
+        batch(candidates, queries),
+        policy(max_samples=None, exploration_fraction=0, neighbors_per_query=3),
+    )
+    assert len(result.matches) == 3
+    assert (result.summary["retrieval_budget"], result.summary["underfilled"]) == (None, False)
+    with pytest.raises(ValueError, match="needs max_samples"):
+        policy(max_samples=None, exploration_fraction=0.5)
+
+
+def test_an_exploration_only_stage_builds_no_neighbor_lists():
+    queries = [sample("q", [1, 0])]
+    candidates = [sample("near", [1, 0.01]), sample("far", [0, 1], uncertainty=0.9)]
+    for fraction, built in ((1, []), (0.5, ["near"])):
+        selection = HybridSelection(
+            batch(candidates, queries), policy(exploration_fraction=fraction), lambda: None
+        )
+        selection.find_candidates()
+        assert [neighbor.sample_id for neighbor in selection.candidates["q"].neighbors] == built
+        assert selection.max_query_similarity.max() > 0.99  # novelty still sees the seed
 
 
 def test_exploration_finds_uncertainty_outside_known_failure_neighborhoods():
@@ -107,26 +126,6 @@ def test_bounded_candidates_report_truncation_instead_of_claiming_exhaustion():
     )
     assert not result.matches
     assert result.summary["candidate_truncated"] == {"q": True}
-
-
-def test_without_a_cap_retrieval_takes_each_querys_neighbors_and_exploration_needs_one():
-    queries = [sample("q", [1, 0])]
-    candidates = [sample(f"c{n}", [1, 0.05 * n]) for n in range(1, 5)]
-    result = mine(batch(candidates, queries), policy(max_samples=None, exploration_fraction=0, neighbors_per_query=3))
-    assert len(result.matches) == 3
-    assert (result.summary["retrieval_budget"], result.summary["underfilled"]) == (None, False)
-    with pytest.raises(ValueError, match="needs max_samples"):
-        policy(max_samples=None, exploration_fraction=0.5)
-
-
-def test_an_exploration_only_stage_builds_no_neighbor_lists():
-    queries = [sample("q", [1, 0])]
-    candidates = [sample("near", [1, 0.01]), sample("far", [0, 1], uncertainty=0.9)]
-    for fraction, built in ((1, []), (0.5, ["near"])):
-        selection = HybridSelection(batch(candidates, queries), policy(exploration_fraction=fraction), lambda: None)
-        selection.find_candidates()
-        assert [neighbor.sample_id for neighbor in selection.candidates["q"].neighbors] == built
-        assert selection.max_query_similarity.max() > 0.99   # novelty still sees the seed
 
 
 def test_exploration_absorbs_unused_retrieval_budget_and_deduplicates():
@@ -241,18 +240,6 @@ def test_normalization_handles_extreme_finite_vectors_and_checks_space():
         embedding({"embedding": [1, 0], "embedding_space": "a"}, "b")
 
 
-def test_matrix_normalization_preserves_extremes_and_empty_batches():
-    vectors = [[1e308, -1e308], [1e-300, 0], [3, 4]]
-    np.testing.assert_allclose(unit_rows(vectors), [unit(row) for row in vectors])
-    assert unit_rows(np.empty((0, 8))).shape == (0, 8)
-
-
-@pytest.mark.parametrize("matrix", [[[0, 0]], [[1, np.inf]], [[np.nan, 1]], [[1j, 1]], [1, 2], [[]]])
-def test_matrix_normalization_rejects_invalid_features(matrix):
-    with pytest.raises(ValueError):
-        unit_rows(matrix)
-
-
 def test_exact_duplicates_at_cosine_one_and_tiny_radius_steps():
     copies = [sample("a", [1, 1]), sample("b", [1, 1])]
     result = mine(batch(copies), policy(exploration_fraction=1, duplicate_similarity=1))
@@ -304,7 +291,7 @@ def mine(batch, policy, check_cancelled=None):
 
 def test_registered_hybrid_method_returns_shared_versioned_result():
     """Registry execution uses the same selector and rejects a legacy KNN-only request."""
-    strategy = registry.get(Module.MINING, Method.HYBRID_MINING)(policy().model_dump(mode="json"))
+    strategy = registry.get("mining", "hybrid_mining")(policy().model_dump(mode="json"))
     inputs = batch([sample("a", [1, 0])])
     result = strategy.run({"batch": inputs}, None)
     MiningResult.check(result)

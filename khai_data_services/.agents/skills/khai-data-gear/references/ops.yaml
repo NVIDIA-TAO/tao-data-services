@@ -1,0 +1,48 @@
+# The ops this gear package starts as Jobs. tests/gear/test_ops_yaml.py checks it against the builders and
+# against `khai-op describe`. The common steps (evaluate, predict, train, keep_best) belong to the harness.
+ops:
+  - name: profile
+    summary: Count the pool samples not trained on yet.
+    stack: data
+    started_by: [check_pool]
+    components: [inspect.pool.remaining]
+    inputs: [schema_version, pool, exclude]
+    outputs: [count]
+    methods: []
+  - name: analyze
+    summary: Find the failures with the task's gap analyzer, from saved predictions; no model is loaded.
+    stack: data
+    started_by: [analyze]
+    components: ["analyze.<model>.<task>"]   # the bound model's analyzer
+    inputs: [analysis_request]               # the request the common predict step produced, sent whole
+    outputs: [report]                        # the whole result is the gap report
+    methods: [astra_attribute, deterministic_v2, task_metrics]   # the analyzer component dispatches on the Job's gap_analysis method
+  - name: check_embeddings
+    summary: Before any Job, check every query and pool sample has an embedding in the policy's space.
+    stack: data
+    started_by: [mine]                       # the mine layout's prepare, for the neighbour selector only
+    components: []                           # a dataset service, not a component
+    inputs: [datasets, space]
+    outputs: []
+    methods: []
+  - name: mine
+    summary: Select pool samples near the failures with the site's mining method.
+    stack: data
+    started_by: [mine]
+    # the neighbour selector (knn_embedding); then the join with the earlier rounds' selections
+    components: [select.annotated.embedding-neighbors, select.annotated.deterministic-v2, select.accumulated]
+    inputs: [schema_version, report, routing, proxy, pool, heldout, configuration, exclude,
+             previous, selection, model, embeddings, pool_embeddings, pool_sample_ids]   # deterministic_v2's three:
+             # the evaluation's proxy vectors and the embed Job's pool-caption vectors; previous, selection:
+             # the accumulated selection's
+    outputs: [count, sample_ids]
+    methods: [deterministic_v2, hybrid_mining, knn_embedding]
+  - name: select
+    summary: Select pool samples from the mining scores the bound model's score Job saved (hybrid_mining).
+    stack: data
+    started_by: [mine]
+    # after the seeds (a decide Job, data.mine.seeds) and the model stack's score.<model> Job
+    components: [select.annotated.mining-scores]
+    inputs: [schema_version, report, pool, heldout, policy, exclude, scores]
+    outputs: [count, sample_ids]
+    methods: [deterministic_v2, hybrid_mining, knn_embedding]  # the mining module's methods; select runs hybrid_mining only

@@ -23,15 +23,16 @@ import random
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from typing import Any, ClassVar
 
-from khai.core.cv.schema.reports import GAP_REPORT_KIND
-from khai.core.cv.validation import content_id
-from khai.core.cv.vocab import COMPONENT_VERSION, IdPrefix, Method
-from khai.core.errors import ProviderError
-from khai.op.documents import SCHEMA_VERSION
-from khai.op.registry import register
+from khai.core.cv.api import content_id
+from khai.core.cv.api import COMPONENT_VERSION
+from khai.core.cv.api import ProviderError
+from khai.op.api import SCHEMA_VERSION
+from khai.op.api import register
 
+from khai_data_services.contracts import GAP_REPORT_KIND
+from khai_data_services.ops.methods.gap_analysis import params
 from khai_data_services.ops.methods.gap_analysis.astra.astra_client import (
     AstraClient,
     AstraError,
@@ -40,8 +41,8 @@ from khai_data_services.ops.methods.gap_analysis.astra.astra_client import (
 from khai_data_services.ops.methods.gap_analysis.base import GapAnalysisMethod
 
 # The Job's error code when the VLM endpoint still rate-limits the analysis after its retries: the gateway fails the plan
-# and resumes it later (tao-core's ``khai.core.cv.vocab.ErrorCode.VLM_RATE_LIMITED``, spelled out while the pinned
-# tao-core predates it).
+# and resumes it later (tao-khai's ``khai.core.cv.vocab.ErrorCode.VLM_RATE_LIMITED``, spelled out while the pinned
+# tao-khai predates it).
 VLM_RATE_LIMITED = "vlm_rate_limited"
 LOG = logging.getLogger(__name__)
 Group = tuple[str, str]                     # (attribute name, value)
@@ -290,7 +291,7 @@ def report_failures(weak: Sequence[Mapping[str, Any]], stats: Mapping[str, Any],
             continue
         left -= len(ids)
         selector = group["label"]
-        failures.append({"id": content_id(IdPrefix.FAILURE, [FAILURE_KIND, selector]), "kind": FAILURE_KIND, "slice": selector,
+        failures.append({"id": content_id("failure", [FAILURE_KIND, selector]), "kind": FAILURE_KIND, "slice": selector,
                          "support": group["num_queries"], "affected_count": group["num_violations"],
                          "affected_fraction": group["violation_rate"], "priority_score": group["score"], "sample_ids": ids,
                          "vlm": {"decided": group["vlm_decided"], "confirmed": group["vlm_confirmed"], "confirm_rate": group["confirm_rate"]}})
@@ -310,10 +311,20 @@ def rate_limited(error: AstraRateLimited, params: Mapping[str, Any]) -> Provider
     return ProviderError(VLM_RATE_LIMITED, str(error), details, retryable=True)
 
 
-@register(Method.ASTRA_ATTRIBUTE)
+@register("astra_attribute")
 class AstraAttribute(GapAnalysisMethod):
     """Attribute-group failures ranked by impact and verified by a VLM (Astra) on sampled failures."""
 
+    params_model = params.AstraAttribute
+    # the gap analysis of a model whose rows carry attribute prompts (its manifest's traits)
+    default_for: ClassVar[dict] = {"traits": ["attribute_prompts"]}
+    defaults: ClassVar[dict] = {"selection": "budget", "minimum_support": 20, "weak_group_count": 4, "target_rows": 4096,
+                              "rows_per_group": 256, "candidate_groups": 30, "samples_per_group": 20, "min_confirm": 0.2,
+                              "prior_strength": 5.0, "attribute_prior_strength": 0.0, "max_groups_per_attribute": 0,
+                              "excluded_attributes": [], "verify": True, "max_calls": 800, "workers": 8,
+                              "model": "azure/openai/gpt-6-astra", "base_url": "https://inference-api.nvidia.com/v1",
+                              "api_key_env": "NVIDIA_API_KEY", "max_output_tokens": 1024, "timeout_s": 180.0,
+                              "image_side": 512}
     version = COMPONENT_VERSION
 
     def run(self, request: Mapping[str, Any], context: Any) -> dict[str, Any]:

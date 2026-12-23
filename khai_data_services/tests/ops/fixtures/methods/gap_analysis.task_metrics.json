@@ -1,0 +1,28 @@
+{
+  "defaults": {
+    "hardness_threshold": 0.0,
+    "minimum_support": 1
+  },
+  "schema": {
+    "additionalProperties": false,
+    "description": "Failure kinds and slices from the task's metrics and gap analyzer.",
+    "properties": {
+      "hardness_threshold": {
+        "minimum": 0,
+        "title": "Hardness Threshold",
+        "type": "number"
+      },
+      "minimum_support": {
+        "minimum": 1,
+        "title": "Minimum Support",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "minimum_support",
+      "hardness_threshold"
+    ],
+    "title": "TaskMetrics",
+    "type": "object"
+  }
+}

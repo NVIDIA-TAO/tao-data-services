@@ -6,23 +6,33 @@
 import io
 import json
 import random
-from pathlib import Path
-
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import pytest
-from khai.core.cv import defaults
-
 from khai_data_services.ops.methods.augment.generation import clients, prompts
-from khai_data_services.ops.methods.augment.generation.clients import Endpoint, EndpointError
 from khai_data_services.ops.methods.augment.generation.captions import compose
+from khai_data_services.ops.methods.augment.generation.clients import (
+    Endpoint,
+    EndpointError,
+)
 from khai_data_services.ops.methods.augment.generation.engine import Engine, sample_seed
-from khai_data_services.ops.methods.augment.generation.export import write_dataset, write_report
+from khai_data_services.ops.methods.augment.generation.export import (
+    write_dataset,
+    write_report,
+)
+from khai_data_services.ops.methods.augment.generation.policy import (
+    PlanRejected,
+    Policy,
+    PolicyConfig,
+)
 from khai_data_services.ops.methods.augment.generation.pool import build_pool
-from khai_data_services.ops.methods.augment.generation.policy import PlanRejected, Policy, PolicyConfig
 from khai_data_services.ops.methods.augment.generation.vocab import WILDCARD, Vocab
-from khai_data_services.ops.methods.augment.guided_augment import GuidedAugment, plan_from_report
+from khai_data_services.ops.methods.augment.guided_augment import (
+    GuidedAugment,
+    plan_from_report,
+)
 
 PIL = pytest.importorskip("PIL.Image")
 
@@ -318,12 +328,12 @@ def test_prompt_templates():
 
 
 HOST = "datagen.example.com"
-PARAMS = {**defaults.method_params("augment", "guided_augment"), "workers": 2, "verify": "none", "allowed_hosts": [HOST],
+PARAMS = {**dict(GuidedAugment.defaults), "workers": 2, "verify": "none", "allowed_hosts": [HOST],
           "edit_urls": [f"https://{HOST}/edit"], "generate_urls": [f"https://{HOST}/gen"], "allow_image_egress": True}
 
 
 def _report():
-    failure = lambda rank, slice_: {"kind": "attribute.violation", "rank": rank, "slice": slice_}   # noqa: E731
+    failure = lambda rank, slice_: {"kind": "attribute.violation", "rank": rank, "slice": slice_}
     return {"model": "m", "failures": [failure(2, "shoe type=boots"), failure(1, "bottom type=jeans"),
                                        failure(3, "viewpoint=back view"), failure(4, "hat=red"),
                                        {"kind": "slice", "rank": 0, "slice": "bottom type=skirt"}]}
@@ -434,5 +444,5 @@ def test_a_redirect_is_never_followed():
 
 def test_the_shipped_defaults_are_valid_and_closed():
     """The defaults pass the params model, expose no endpoint and send no image."""
-    params = defaults.method_params("augment", "guided_augment")
+    params = dict(GuidedAugment.defaults)
     assert params["edit_urls"] == params["generate_urls"] == params["allowed_hosts"] == [] and params["allow_image_egress"] is False

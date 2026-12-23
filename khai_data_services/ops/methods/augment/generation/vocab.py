@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""The 7-attribute vocabulary, read from the dataset's ``attribute_vocab.json`` (``options.gap_options.vocab_dir``).
+"""The 7-attribute vocabulary, read from the dataset's ``attribute_vocab.json`` (the method's ``vocab_dir`` param).
 
 The dataset's vocabulary is the single source of truth: attribute order, value spellings and ids are never hard-coded here, so
 generated data always uses the same ids as the dataset it is mixed into (the data loader also checks this by
@@ -10,13 +10,12 @@ comparing the vocabulary files' digests).
 
 import json
 from pathlib import Path
-from typing import Dict, List, Optional
 
 MISSING = 0      # '__missing__': unknown / not confirmed
 WILDCARD = -1    # text side: attribute not mentioned in the caption
 
 
-def norm(value) -> Optional[str]:
+def norm(value) -> str | None:
     """Canonical form for comparing values from different sources: 'T-Shirt' == 't shirt'."""
     if value is None:
         return None
@@ -38,13 +37,13 @@ def display(value) -> str:
 class Vocab:
     """Attribute order and value ids of one export (``attribute_vocab.json`` + ``accessory_vocab.json``)."""
 
-    def __init__(self, attribute_vocab: dict, accessory_vocab: Optional[dict] = None,
-                 attribute_path: Optional[Path] = None, accessory_path: Optional[Path] = None):
+    def __init__(self, attribute_vocab: dict, accessory_vocab: dict | None = None,
+                 attribute_path: Path | None = None, accessory_path: Path | None = None):
         self.raw = attribute_vocab
         self.accessory_raw = accessory_vocab
         self.attribute_path, self.accessory_path = attribute_path, accessory_path
-        self.attrs: List[str] = list(attribute_vocab["attributes"])
-        self.values: Dict[str, List[str]] = {a: list(attribute_vocab["id_to_value"][a]) for a in self.attrs}
+        self.attrs: list[str] = list(attribute_vocab["attributes"])
+        self.values: dict[str, list[str]] = {a: list(attribute_vocab["id_to_value"][a]) for a in self.attrs}
         self._ids = {a: {norm(v): i for i, v in enumerate(vals)} for a, vals in self.values.items()}
 
     @classmethod
@@ -61,11 +60,11 @@ class Vocab:
                 accessory_vocab = json.load(f)
         return cls(attribute_vocab, accessory_vocab, attr_path, acc_path if accessory_vocab else None)
 
-    def value_id(self, attr: str, value) -> Optional[int]:
+    def value_id(self, attr: str, value) -> int | None:
         """Id of ``value`` for ``attr``, or None if it is not in the vocabulary."""
         return self._ids[attr].get(norm(value))
 
-    def canonical(self, attr: str, value) -> Optional[str]:
+    def canonical(self, attr: str, value) -> str | None:
         """The vocabulary's own spelling of ``value`` ('T-Shirt' -> 't-shirt'), or None."""
         i = self.value_id(attr, value)
         return None if i is None else self.values[attr][i]
@@ -74,7 +73,7 @@ class Vocab:
         """Value for an id."""
         return self.values[attr][value_id]
 
-    def encode(self, values: Dict[str, Optional[str]], wildcard: int = MISSING) -> List[int]:
+    def encode(self, values: dict[str, str | None], wildcard: int = MISSING) -> list[int]:
         """Id vector in attribute order; attributes that are absent (None) get ``wildcard``."""
         out = []
         for attr in self.attrs:
@@ -88,11 +87,11 @@ class Vocab:
             out.append(i)
         return out
 
-    def decode(self, ids: List[int]) -> Dict[str, str]:
+    def decode(self, ids: list[int]) -> dict[str, str]:
         """Values for an id vector (image side)."""
         return {a: self.values[a][i] for a, i in zip(self.attrs, ids)}
 
-    def accessory_name(self, accessory_id: int) -> Optional[str]:
+    def accessory_name(self, accessory_id: int) -> str | None:
         """Accessory phrase for an id, if the accessory vocabulary is loaded."""
         if not self.accessory_raw:
             return None

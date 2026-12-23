@@ -38,8 +38,8 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from khai.core.cv.schema import RESULT_FILE
-from khai.core.cv.schema.packs import DATASET_MANIFEST_FILE, IMAGES_DIR, LABEL_MAP_FILE, OutputFile
+from khai.core.cv.api import RESULT_FILE
+from khai.core.cv.api import DATASET_MANIFEST_FILE, IMAGES_DIR, LABEL_MAP_FILE, OutputFile
 
 MASKS_DIR, EMBEDDINGS_DIR = "masks", "embeddings"
 PARTIAL_SUFFIX = ".partial"

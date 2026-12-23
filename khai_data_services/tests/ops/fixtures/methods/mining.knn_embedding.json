@@ -1,0 +1,52 @@
+{
+  "built": true,
+  "defaults": {
+    "chunk_size": 512,
+    "max_samples": null,
+    "similarity_threshold": -1.0,
+    "top_k": 25
+  },
+  "operation": "mine",
+  "schema": {
+    "additionalProperties": false,
+    "description": "Nearest pool neighbours of the failures in an embedding space.",
+    "properties": {
+      "chunk_size": {
+        "minimum": 1,
+        "title": "Chunk Size",
+        "type": "integer"
+      },
+      "max_samples": {
+        "anyOf": [
+          {
+            "minimum": 1,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Max Samples"
+      },
+      "similarity_threshold": {
+        "maximum": 1,
+        "minimum": -1,
+        "title": "Similarity Threshold",
+        "type": "number"
+      },
+      "top_k": {
+        "minimum": 1,
+        "title": "Top K",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "top_k",
+      "similarity_threshold",
+      "chunk_size"
+    ],
+    "title": "KnnEmbedding",
+    "type": "object"
+  }
+}

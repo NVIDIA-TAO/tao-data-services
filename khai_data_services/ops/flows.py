@@ -1,240 +1,204 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""The data stack's native flows: ``analyze``, ``embed``, ``mine`` and ``pseudo_label`` on a bound pack
-(``khai.op.plugins``' dispatch table points at them). ``MINE_POLICY`` is the job
-mining-policy fields a ``mine`` job needs.
+"""The data stack's operations on saved files: ``analyze``, ``mine`` and ``pseudo_label``.
+
+Each is a service (the Job's ``options`` and its artifacts): it reads what a model stack's Jobs saved and the
+dataset snapshots, so no model is loaded and none of a model stack's code is imported.
+
+| Operation        | reads (``options``)                                                    | written by the model stack's |
+|------------------|------------------------------------------------------------------------|------------------------------|
+| ``analyze``      | ``dataset``, ``measurements``, ``model``, ``task_profiles``            | ``predict``                  |
+| ``mine``         | ``report``, ``pool``, ``methods``, ``exclude`` and ``embeddings``      | ``embed`` (proxy and pool)   |
+|                  | (``knn_embedding``) or ``scores`` (``hybrid_mining``: ``select``)      | ``score``                    |
+| ``pseudo_label`` | ``dataset``, ``predictions``, ``task_profiles``                        | ``infer``                    |
+
+``analyze`` answers ``{count, report}`` (the gap report as an object); ``mine`` answers what ``select`` answers
+(``{count, sample_ids, pool, training_manifest, selection}``); ``pseudo_label`` answers ``{count, rows}``.
 """
 
-import json
-from collections.abc import Callable, Mapping
-from pathlib import Path
-from typing import Any, Protocol
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
+from khai.core.cv.api import ArtifactSchema, Role
+from khai_data_services.contracts import ANALYZE, MINE, PSEUDO_LABEL
+from khai.op.api import tasks
+from khai.op.api import read_jsonl
+from khai.op.api import dataset_index
+from khai.op.api import SCHEMA_VERSION
+from khai.op.api import EmbeddingFiles, read_embeddings
+from khai.op.api import Resolved
 
-from khai.core.cv.schema import SelectionPolicy
-from khai.core.cv.validation import atomic_json
-from khai.core.cv.vocab import Method, Module
-from khai.op import registry
-from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
-from khai_data_services.ops.methods.gap_analysis.astra.astra_attribute import VERDICTS_DETAILED_KEY
-from khai_data_services.ops.methods.gap_analysis.deterministic import groups as deterministic_groups
-from khai_data_services.ops.components.data_enhancer import MiningRequest, RowSet
-from khai.op.components.data import read_rows, write_jsonl
-from khai_data_services.ops.components.gap_analyzer import Evidence
-from khai.op.flows import (EMBEDDINGS, GAP_REPORT, LABELED, MEASUREMENTS, SAMPLE_IDS,
-                                SELECTED, SELECTION, require)
+from khai_data_services.ops.analysis import gap_analyzer
+from khai_data_services.ops.components.gap_analyzer import Evidence, GapAnalyzer
+from khai_data_services.ops.labeling import SCORE_THRESHOLD
+from khai_data_services.ops.methods.mining import neighbors
+from khai_data_services.ops.modules import Module
+from khai_data_services.ops.select import select_service, training_manifest
 
-__all__ = ["MINE_POLICY", "analyze", "embed", "mine", "pseudo_label"]
+__all__ = ["analyze", "mine", "pseudo_label"]
 
+Options = Mapping[str, Any]
+Row = Mapping[str, Any]
 
-class ModelPack(Protocol):
-    """The pack a data-stack flow runs on: type only (the flows touch ``resolved`` and ``data_enhancer``;
-    the concrete class is the model stack's ``ModelPack``)."""
-
-    resolved: Any
-    data_enhancer: Any
-
-
-
-Job = Mapping[str, Any]
-Flow = Callable[[ModelPack, Job, Path], dict[str, Any]]
-
-# The mining policy fields a ``mine`` job needs (its embedding space defaults to the model's own); they override the
-# job's mining method params (``options.methods.mining``).
-# The mining policy fields a ``mine`` job needs (its embedding space defaults to the model's own); they override the
-# job's mining method params (``options.methods.mining``).
-MINE_POLICY = tuple(name for name in SelectionPolicy.model_fields if name != "embedding_space")
-ASTRA_VERDICTS = "astra_verdicts.jsonl"   # the VLM verdict cache of an ``astra_attribute`` analysis (output folder)
-ASTRA_VERDICTS_DETAILED = "astra_verdicts_detailed.jsonl"   # one line per VLM-checked claim, with its reason (output folder)
+EMBEDDING_SETS = ("queries", "pool")           # ``options.embeddings``: the proxy's and the pool's embeddings
+EMBEDDING_FILES = ("vectors", "sample_ids")    # the references each of them holds
 
 
-def _astra_report(pack: ModelPack, job: Job, choice: Any, rows: list[dict[str, Any]], measurements: list[dict[str, Any]],
-                  output: Path | None) -> dict[str, Any]:
-    """The gap report of ``gap_analysis.astra_attribute``: attribute-group failures verified by a VLM.
+@dataclass(frozen=True)
+class Embedded:
+    """The embeddings a ``mine`` Job names: their space and the proxy's and the pool's unit vectors by sample id."""
 
-    The dataset's rows are the khai manifest rows; ``options.gap_options.vocab_dir`` names its vocabulary
-    (``attribute_vocab.json``, ``accessory_vocab.json``). Each query's ranking is the evaluator's own: the measurements'
-    ``top_ids`` / ``gt_ids`` (task scoring option ``trace_depth`` >= 1), so no file is needed. For PAS eval pairs scored
-    elsewhere, ``gap_options.trace`` may name the evaluation's ``pas_per_query.json`` instead. ``query_types`` and
-    ``seed_cache`` are optional. The task analyzer names the report (model, task profile, protocol); the VLM verdicts are
-    cached in ``output`` so a rerun is free.
+    space: str
+    queries: Mapping[str, np.ndarray]
+    pool: Mapping[str, np.ndarray]
+
+
+def _require(options: Options, operation: str, keys: Sequence[str]) -> None:
+    """``ValueError`` unless ``options`` has every one of ``keys``."""
+    for key in keys:
+        if key not in options:
+            raise ValueError(f"{operation} requires options.{key}")
+
+
+def _task(options: Options, operation: str) -> Any:
+    """The one task ``options.task_profiles`` names; ``ValueError`` unless it names exactly one."""
+    profiles = options.get("task_profiles")
+    if not isinstance(profiles, list) or len(profiles) != 1:
+        raise ValueError(f"{operation} requires options.task_profiles with the data's one task profile")
+    return tasks.get(profiles[0])
+
+
+def _measurements(rows: Mapping[str, Row], measurements: Any) -> list[Mapping[str, Any]]:
+    """``measurements`` checked against the dataset: ``ValueError`` unless there is one per row, in dataset order."""
+    if not isinstance(measurements, list) or len(measurements) != len(rows):
+        raise ValueError("Saved measurements do not cover the dataset exactly")
+    for key, measurement in zip(rows, measurements):
+        if "sample_id" in measurement and measurement["sample_id"] != key:
+            raise ValueError("Saved measurements are not in dataset order")
+    return measurements
+
+
+def analyze(options: Options, artifacts: Any) -> dict[str, Any]:
+    """``analyze``: the gap report of the ``dataset`` snapshot from the per-sample ``measurements`` a ``predict``
+    Job saved for ``model``; ``gap_options`` are the analysis options. ``ValueError`` when an option is missing
+    or the measurements do not cover the dataset in its order.
     """
-    gap_options = pack.gap_analyzer.options(job.get("options", {}).get("gap_options"))   # the binding's, then the Job's
-    if not gap_options.get("vocab_dir"):
-        raise ValueError("gap_analysis.astra_attribute needs options.gap_options.vocab_dir")
-    rows = pas_trace.pas_rows(rows, pas_trace.Vocabulary(gap_options["vocab_dir"]))
-    if gap_options.get("trace"):
-        predictions = pas_trace.trace_predictions(rows, pas_trace.load_trace(gap_options["trace"]))
-    else:
-        predictions = pas_trace.measurement_predictions(measurements)
-    analyzer = pack.gap_analyzer
-    request = {"rows": rows, "predictions": predictions,
-               "images": job["dataset"]["images"], "query_types": gap_options.get("query_types", ()),
-               "round": gap_options.get("round", 1), "seed_cache": gap_options.get("seed_cache"),
-               "cache_path": output / ASTRA_VERDICTS if output else None,
-               "identity": {"model": analyzer.model_id, "task_profile": analyzer.pack.manifest["tasks"][0],
-                            "protocol": analyzer.task.protocol}}
-    report = registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(request, None)
-    detailed = report.pop(VERDICTS_DETAILED_KEY, [])   # not part of the gap report: its own file, every run
-    if output:
-        write_jsonl(output / ASTRA_VERDICTS_DETAILED, detailed)
-    return report
+    _require(options, ANALYZE, ("dataset", "measurements", "model"))
+    task = _task(options, ANALYZE)
+    rows = dataset_index(artifacts, options["dataset"])[1]
+    measurements = _measurements(rows, artifacts.read_json(options["measurements"]))
+    analyzer = gap_analyzer(task, options["model"], Resolved(options))
+    report = analyzer.analyze(Evidence(rows.values(), measurements), options.get("gap_options"))
+    return {"schema_version": SCHEMA_VERSION, "task_profile": task.id, "count": report["bad_sample_count"],
+            "report": artifacts.put_json(report, ArtifactSchema.JSON)}
 
 
-def _deterministic_report(pack: ModelPack, choice: Any, rows: list[dict[str, Any]], measurements: list[dict[str, Any]],
-                          gap_options: Mapping[str, Any]) -> dict[str, Any]:
-    """The gap report of ``gap_analysis.task_metrics`` run deterministically (when the measurements carry a ranking and the rows a caption): weak keyword
-    attribute groups ranked by the real per-query metric of the measurements' own ranking (task scoring option
-    ``trace_depth`` >= 1). ``query_types`` is optional.
+def _vectors(references: Any, artifacts: Any) -> dict[str, np.ndarray]:
+    """The unit vectors of one embeddings entry (``{vectors, sample_ids}`` references)."""
+    if not isinstance(references, Mapping) or set(references) != set(EMBEDDING_FILES):
+        raise ValueError(f"mine embeddings hold the references {', '.join(EMBEDDING_FILES)}")
+    return read_embeddings(EmbeddingFiles(*(artifacts.path(references[name]) for name in EMBEDDING_FILES)))
+
+
+def _embedded(options: Options, artifacts: Any) -> Embedded:
+    """The embeddings ``options.embeddings`` names (``{space, queries, pool}``). ``ValueError`` when an entry is
+    missing or the policy pins another embedding space.
     """
-    analyzer = pack.gap_analyzer
-    request = {"rows": rows, "predictions": deterministic_groups.measurement_predictions(measurements),
-               "query_types": gap_options.get("query_types", ()),
-               "identity": {"model": analyzer.model_id, "task_profile": analyzer.pack.manifest["tasks"][0],
-                            "protocol": analyzer.task.protocol}}
-    return registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(request, None)
+    named = options["embeddings"]
+    if not isinstance(named, Mapping) or set(named) != {"space", *EMBEDDING_SETS}:
+        raise ValueError(f"mine requires options.embeddings with space, {' and '.join(EMBEDDING_SETS)}")
+    if options.get("artifact_space", named["space"]) != named["space"]:
+        raise ValueError("embedding_space must match the pinned artifact context")
+    return Embedded(named["space"], *(_vectors(named[name], artifacts) for name in EMBEDDING_SETS))
 
 
-def _identity(pack: ModelPack) -> dict[str, Any]:
-    """The report identity of the pack's task analyzer: ``model``, ``task_profile`` and ``protocol``."""
-    analyzer = pack.gap_analyzer
-    return {"model": analyzer.model_id, "task_profile": analyzer.pack.manifest["tasks"][0],
-            "protocol": analyzer.task.protocol}
-
-
-def _deterministic_v2_inputs(pack: ModelPack, job: Job) -> dict[str, Any]:
-    """What both ``deterministic_v2`` methods read besides their rows: the pack's encoder, the vocabulary folder (the
-    binding's, then the Job's ``gap_options``) and the report identity."""
-    gap_options = pack.gap_analyzer.options(job.get("options", {}).get("gap_options"))
-    return {"encode": pack.data_enhancer.embed, "vocab_dir": gap_options.get("vocab_dir"), "identity": _identity(pack)}
-
-
-def _analysis(pack: ModelPack, job: Job, output: Path | None = None, rows=None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
-    """``(rows, measurements, gap report)`` of the job's dataset. The report is the task analyzer's
-    (``gap_analysis.task_metrics``: the deterministic attribute-group method when the measurements carry a ranking and
-    the rows a caption, else the task's own analyzer) or, when the Job
-    names it, ``gap_analysis.astra_attribute``'s or ``gap_analysis.deterministic_v2``'s (which scores the rows with the
-    pack's own encoders).
+def _candidates(embedded: Embedded, pool: Mapping[str, Row], excluded: set[str]) -> dict[str, np.ndarray]:
+    """The vectors of the pool rows that are not excluded. ``ValueError`` when the embeddings name a sample
+    outside the pool or miss one of those rows.
     """
-    if rows is None:
-        rows = read_rows(job["dataset"]["manifest"])
-    images = job["dataset"]["images"]
-    predictions = pack.evaluator.predictions(rows, images)
-    measurements = pack.evaluator.measure(rows, images, predictions)
-    choice = pack.resolved.method(Module.GAP_ANALYSIS)
-    if choice.name == Method.DETERMINISTIC_V2:
-        request = {**_deterministic_v2_inputs(pack, job), "rows": rows, "images": Path(images).resolve()}
-        return rows, measurements, registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(request, None)
-    if choice.name == Method.ASTRA_ATTRIBUTE:
-        return rows, measurements, _astra_report(pack, job, choice, rows, measurements, output)
-    gap_options = job.get("options", {}).get("gap_options")
-    if choice.name == Method.TASK_METRICS and deterministic_groups.applies(rows, measurements):
-        return rows, measurements, _deterministic_report(pack, choice, rows, measurements, pack.gap_analyzer.options(gap_options))
-    report = pack.gap_analyzer.analyze(Evidence(rows, measurements, predictions), gap_options)
-    return rows, measurements, report
+    if set(embedded.pool) - set(pool):
+        raise ValueError("Pool embeddings name samples outside the mining pool")
+    available = [key for key in pool if key not in excluded]
+    if set(available) - set(embedded.pool):
+        raise ValueError("Pool embeddings do not cover every unused pool sample")
+    return {key: embedded.pool[key] for key in available}
 
 
-def analyze(pack: ModelPack, job: Job, output: Path) -> dict[str, Any]:
-    """Measurements, metrics and the gap report of the dataset (the report of the Job's gap-analysis method)."""
-    require(job, "dataset")
-    _, measurements, report = _analysis(pack, job, output)
-    atomic_json(output / MEASUREMENTS, measurements)
-    atomic_json(output / GAP_REPORT, report)
-    return {"measurements": MEASUREMENTS, "report": GAP_REPORT, "metrics": pack.evaluator.metrics(measurements),
-            "count": report["bad_sample_count"]}
-
-
-def embed(pack: ModelPack, job: Job, output: Path) -> dict[str, Any]:
-    """Unit embeddings of the dataset in the model's space (``OutputFile.EMBEDDINGS`` + ``SAMPLE_IDS``)."""
-    require(job, "dataset")
-    vectors = pack.data_enhancer.embed(read_rows(job["dataset"]["manifest"]), job["dataset"]["images"])
-    ids = list(vectors)
-    np.save(output / EMBEDDINGS, np.stack([vectors[key] for key in ids]).astype(np.float32), allow_pickle=False)
-    atomic_json(output / SAMPLE_IDS, ids)
-    return {"embeddings": EMBEDDINGS, "sample_ids": SAMPLE_IDS,
-            "embedding_space": pack.data_enhancer.embedding_space(), "count": len(ids)}
-
-
-def _saved_report(job: Job) -> dict[str, Any] | None:
-    """The round's gap report the analyze step saved (``options.gap_report``), or None."""
-    saved = job.get("options", {}).get("gap_report")
-    return json.loads(Path(saved).read_text()) if saved else None
-
-
-def _proxy_vectors(job: Job, proxy: list[dict[str, Any]]) -> dict[str, np.ndarray] | None:
-    """The analyzed evaluation's proxy vectors by sample id (``options.proxy_embeddings``: one per proxy row, in row
-    order), or None when the Job names none; ValueError when they do not cover the proxy rows."""
-    path = job.get("options", {}).get("proxy_embeddings")
-    if not path:
-        return None
-    vectors = np.load(path, allow_pickle=False)
-    if len(vectors) != len(proxy):
-        raise ValueError(f"The proxy embeddings hold {len(vectors)} vectors for {len(proxy)} proxy rows")
-    return {row["sample_id"]: vector for row, vector in zip(proxy, vectors)}
-
-
-def _deterministic_v2_selection(pack: ModelPack, job: Job, proxy: list[dict[str, Any]], pool: list[dict[str, Any]],
-                                choice: Any) -> tuple[dict[str, Any], dict[str, Any]]:
-    """``(gap report, selection)`` of ``mining.deterministic_v2``: its params with the Job's ``options.policy`` on top,
-    for the gaps of the round's saved report (``options.gap_report``), else of the Job's gap-analysis params; the gap
-    captions' vectors are the analyzed evaluation's (``options.proxy_embeddings``) when given."""
-    options = job.get("options", {})
-    overrides = options.get("policy") or {}
-    if not isinstance(overrides, dict) or set(overrides) - set(choice.params):
-        raise ValueError(f"deterministic_v2 mining policy keys must be among {sorted(choice.params)}")
-    policy = {**choice.params, **overrides}
-    request = {**_deterministic_v2_inputs(pack, job), "proxy": proxy, "pool": pool,
-               "proxy_images": Path(job["dataset"]["images"]).resolve(),
-               "pool_images": Path(job["pool"]["images"]).resolve(), "exclude": options.get("exclude", ()),
-               "gap_params": pack.resolved.method(Module.GAP_ANALYSIS).params,
-               "gap_report": _saved_report(job), "proxy_vectors": _proxy_vectors(job, proxy)}
-    result = registry.get(Module.MINING, choice.name)(policy).run(request, None)
-    selection = {**result["selection"], "embedding_space": pack.data_enhancer.embedding_space()}
-    selection["policy"] = {**policy, "method": choice.name, "device": selection["summary"]["device"]}
-    return result["report"], selection
-
-
-def mine(pack: ModelPack, job: Job, output: Path) -> dict[str, Any]:
-    """Mine from evaluator failures using the resolved method and optional policy overrides.
-
-    Legacy KNN requires every ``MINE_POLICY`` field; hybrid params are already
-    resolved in the job. ``options.exclude`` lists pool sample IDs to skip. With the round's analysis
-    (``options.gap_report``: the analyze step's report; ``options.seeds``: the proxy samples routed to mining;
-    ``options.proxy_embeddings``: the analyzed evaluation's proxy vectors) the proxy is neither analyzed nor
-    encoded again; without a report it is analyzed here, seeded by its failing samples.
+def _neighbor_selection(options: Options, artifacts: Any) -> dict[str, Any]:
+    """Unchanged pool rows nearest to the report's failing proxy samples, with the match provenance:
+    ``{embedding_space, query_sample_ids, excluded_sample_ids, matches, rows}``. Mines with the Job's mining
+    method, with its complete host-resolved parameters.
     """
-    require(job, "dataset", "pool")
-    options = job.get("options", {})
-    choice = pack.resolved.method(Module.MINING)
-    policy = options.get("policy", {})
-    proxy = read_rows(job["dataset"]["manifest"])
-    pool = read_rows(job["pool"]["manifest"])
-    if choice.name == Method.DETERMINISTIC_V2:
-        report, selection = _deterministic_v2_selection(pack, job, proxy, pool, choice)
-    else:
-        if choice.name == Method.HYBRID_MINING:
-            if not isinstance(policy, dict) or set(policy) - set(choice.params):
-                raise ValueError("Hybrid mining policy overrides must name hybrid_mining parameters")
-        elif not isinstance(policy, dict) or any(key not in policy for key in MINE_POLICY):
-            raise ValueError("mine requires options.policy with top_k, max_samples and similarity_threshold")
-        report, seeds = _saved_report(job), options.get("seeds")
-        if report is None:
-            proxy, _, report = _analysis(pack, job, output, rows=proxy)
-        selection = pack.data_enhancer.mine(MiningRequest(report, RowSet(proxy, job["dataset"]["images"]),
-                                            RowSet(pool, job["pool"]["images"]), policy, options.get("exclude", ()),
-                                            seeds, _proxy_vectors(job, proxy)))
-        selection["policy"] = policy
-    atomic_json(output / GAP_REPORT, report)
-    write_jsonl(output / SELECTED, selection.pop("rows"))
-    atomic_json(output / SELECTION, selection)
-    return {"report": GAP_REPORT, "selection": SELECTION, "rows": SELECTED,
-            "embedding_space": selection["embedding_space"], "count": len(selection["matches"])}
+    failing = set(GapAnalyzer.bad_sample_ids(artifacts.read_json(options["report"])))
+    pool = dataset_index(artifacts, options["pool"], Role.MINING_POOL)[1]
+    excluded = set(options.get("exclude", ()))
+    if excluded - set(pool):
+        raise ValueError("Excluded samples reference another mining pool")
+    embedded = _embedded(options, artifacts)
+    if failing - set(embedded.queries):
+        raise ValueError("Failure queries are absent from the proxy embeddings")
+    queries = {key: embedded.queries[key] for key in sorted(failing)}
+    candidates = _candidates(embedded, pool, excluded)
+    choice = Resolved(options).method(Module.MINING)
+    matches = neighbors(choice, queries, candidates) if queries and candidates else []
+    return {"embedding_space": embedded.space, "query_sample_ids": sorted(failing),
+            "excluded_sample_ids": sorted(excluded), "matches": matches,
+            "rows": [pool[match["sample_id"]] for match in matches]}
 
 
-def pseudo_label(pack: ModelPack, job: Job, output: Path) -> dict[str, Any]:
-    """Accepted predictions of the dataset written as annotation rows."""
-    require(job, "dataset")
-    labeled = pack.data_enhancer.pseudo_label(read_rows(job["dataset"]["manifest"]), job["dataset"]["images"])
-    write_jsonl(output / LABELED, labeled)
-    return {"rows": LABELED, "count": len(labeled)}
+def mine(options: Options, artifacts: Any) -> dict[str, Any]:
+    """``mine``: the selection of the ``pool`` snapshot by the Job's mining method, read from files.
+    ``hybrid_mining`` reads the mining ``scores`` (``select``); every other method reads the gap ``report`` and
+    the proxy's and the pool's ``embeddings``. Scientific parameters come only from ``methods``.
+    ``exclude`` lists pool sample ids to skip.
+    """
+    if Resolved(options).method(Module.MINING).name == "hybrid_mining":
+        return select_service(options, artifacts)
+    if "policy" in options:
+        raise ValueError("mine uses options.methods.mining, not options.policy")
+    _require(options, MINE, ("report", "pool", "embeddings"))
+    selection = _neighbor_selection(options, artifacts)
+    rows = selection.pop("rows")
+    ids = [match["sample_id"] for match in selection["matches"]]
+    return {"schema_version": SCHEMA_VERSION, "count": len(ids), "sample_ids": ids, "pool": options["pool"],
+            "training_manifest": training_manifest(rows, artifacts),
+            "selection": artifacts.put_json({**selection, "method": options["methods"][Module.MINING]}, ArtifactSchema.JSON)}
+
+
+def _commits(prediction: Mapping[str, Any]) -> bool:
+    """Whether a saved prediction commits to a target: a "no target" guess teaches nothing new, so it is not
+    turned into a label.
+    """
+    return not prediction.get("no_target")
+
+
+def _predictions(task: Any, rows: Mapping[str, Row], saved: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """``saved`` (an ``infer`` Job's rows: each sample's identity and its serialized prediction) checked against
+    the dataset: ``ValueError`` unless there is one per row, in dataset order.
+    """
+    if len(saved) != len(rows):
+        raise ValueError("Saved predictions do not cover the dataset exactly")
+    for row, prediction in zip(rows.values(), saved):
+        if any(prediction.get(key) != value for key, value in task.describe(row).items()):
+            raise ValueError("Saved predictions are not in dataset order")
+    return list(saved)
+
+
+def pseudo_label(options: Options, artifacts: Any) -> dict[str, Any]:
+    """``pseudo_label``: the ``dataset`` rows labelled by the task from the ``predictions`` an ``infer`` Job
+    saved, as annotation rows; a prediction needs the Job's auto-labeling ``min_confidence`` and must commit
+    to a target (``_commits``). ``ValueError`` when an option is missing or the predictions do not cover the
+    dataset in its order.
+    """
+    _require(options, PSEUDO_LABEL, ("dataset", "predictions"))
+    task = _task(options, PSEUDO_LABEL)
+    rows = dataset_index(artifacts, options["dataset"])[1]
+    predictions = _predictions(task, rows, read_jsonl(artifacts.path(options["predictions"])))
+    confidence = Resolved(options).method(Module.AUTO_LABELING).params["min_confidence"]
+    labelling = {SCORE_THRESHOLD: confidence}
+    labeled = [task.to_label(row, prediction, labelling)
+               for row, prediction in zip(rows.values(), predictions) if _commits(prediction)]
+    return {"schema_version": SCHEMA_VERSION, "task_profile": task.id, "count": len(labeled),
+            "rows": training_manifest(labeled, artifacts)}

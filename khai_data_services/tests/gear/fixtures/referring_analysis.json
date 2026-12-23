@@ -1,0 +1,183 @@
+{
+ "context": {
+  "checkpoint": {
+   "schema": "fixture.v1",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "uri": "file:///fixture"
+  },
+  "dataset": {
+   "schema": "fixture.v1",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "uri": "file:///fixture"
+  },
+  "dataset_role": "proxy",
+  "predictions": {
+   "schema": "fixture.v1",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "uri": "file:///fixture"
+  },
+  "protocol": "khai-mgd-expression-iou.v1"
+ },
+ "failures": [
+  {
+   "affected_count": 1,
+   "affected_fraction": 0.5,
+   "id": "failure_18cfd104bc290919e780a48b038b28ebb129ebf9aec99b83715283eb813b298d",
+   "kind": "referring.false_presence",
+   "priority_score": 0.2,
+   "rank": 1,
+   "sample_ids": [
+    "[10, 1, 0]"
+   ],
+   "slice": null,
+   "support": 2
+  },
+  {
+   "affected_count": 1,
+   "affected_fraction": 0.5,
+   "id": "failure_1d554fb6d8fef5084b5934dd10a5e4e6ee2fba93e71cb68332e6fb3693116bfd",
+   "kind": "referring.false_presence",
+   "priority_score": 0.2,
+   "rank": 2,
+   "sample_ids": [
+    "[10, 1, 0]"
+   ],
+   "slice": "expression_length=short",
+   "support": 2
+  },
+  {
+   "affected_count": 1,
+   "affected_fraction": 0.5,
+   "id": "failure_2712dd05d1ba222a0b05e1df60d3ad9177390f5b5623f303ca2d1fb06f4150cb",
+   "kind": "referring.false_presence",
+   "priority_score": 0.2,
+   "rank": 3,
+   "sample_ids": [
+    "[10, 1, 0]"
+   ],
+   "slice": "target_presence=False",
+   "support": 2
+  },
+  {
+   "affected_count": 1,
+   "affected_fraction": 0.3333333333333333,
+   "id": "failure_3a0d3b3d5f4be71cbc9e5ab008accef543e7cad0341153246bf3cd6db5916c66",
+   "kind": "referring.false_absence",
+   "priority_score": 0.2,
+   "rank": 4,
+   "sample_ids": [
+    "[10, 2, 0]"
+   ],
+   "slice": "expression_length=short",
+   "support": 3
+  },
+  {
+   "affected_count": 1,
+   "affected_fraction": 0.3333333333333333,
+   "id": "failure_82d40e913d33847cf55b27d61df278ad747892bf23c6e42f10724d62539f8d80",
+   "kind": "referring.false_absence",
+   "priority_score": 0.2,
+   "rank": 5,
+   "sample_ids": [
+    "[10, 2, 0]"
+   ],
+   "slice": "target_presence=True",
+   "support": 3
+  },
+  {
+   "affected_count": 1,
+   "affected_fraction": 0.3333333333333333,
+   "id": "failure_c5811894de40594b960caf09a664669c6e6318d007f2d435d61f1836fc8c8a6e",
+   "kind": "referring.false_absence",
+   "priority_score": 0.2,
+   "rank": 6,
+   "sample_ids": [
+    "[10, 2, 0]"
+   ],
+   "slice": null,
+   "support": 3
+  },
+  {
+   "affected_count": 1,
+   "affected_fraction": 0.3333333333333333,
+   "id": "failure_16d1e44ffeb3bd39960b345cde5b12f2dcaf2cf1cae61e110d4ecb04553b1e36",
+   "kind": "referring.low_mask_iou",
+   "priority_score": 0.13333333333333336,
+   "rank": 7,
+   "sample_ids": [
+    "[10, 3, 0]"
+   ],
+   "slice": "target_presence=True",
+   "support": 3
+  },
+  {
+   "affected_count": 1,
+   "affected_fraction": 0.3333333333333333,
+   "id": "failure_c4325a1c761b62ef45c5480f7a37f49a7251971ccf09501f973f4ca626905c73",
+   "kind": "referring.low_mask_iou",
+   "priority_score": 0.13333333333333336,
+   "rank": 8,
+   "sample_ids": [
+    "[10, 3, 0]"
+   ],
+   "slice": null,
+   "support": 3
+  },
+  {
+   "affected_count": 1,
+   "affected_fraction": 0.3333333333333333,
+   "id": "failure_f2876740c761cb90f07e473af025ca11b993d69704e3582ee1f8535f1c78bb71",
+   "kind": "referring.low_mask_iou",
+   "priority_score": 0.13333333333333336,
+   "rank": 9,
+   "sample_ids": [
+    "[10, 3, 0]"
+   ],
+   "slice": "expression_length=short",
+   "support": 3
+  }
+ ],
+ "gap_report": {
+  "analyzer": "khai.op.tasks.segmentation.referring.gap_analyzer:ReferringGapAnalyzer",
+  "analyzer_version": "1.1.0",
+  "bad_sample_count": 3,
+  "kind": "khai.gap-report",
+  "limitations": [
+   "Failures are observed measurements, not causal explanations."
+  ],
+  "minimum_support": 1,
+  "model": "mask-grounding-dino",
+  "options": {
+   "minimum_iou": 0.5
+  },
+  "protocol": "khai-mgd-expression-iou.v1",
+  "ranking_policy": "affected-hardness: sum of affected severity / sample count; ties by id",
+  "sample_count": 5,
+  "schema_version": 1,
+  "summary": {},
+  "task_profile": "segmentation.referring.v1",
+  "threshold": 0.0
+ },
+ "hypotheses": [],
+ "limitations": [
+  "Observed errors do not establish a cause or guarantee that a data enhancement will improve the model.",
+  "Failure groups can overlap; priority scores must not be summed or compared across tasks.",
+  "Failures are observed measurements, not causal explanations."
+ ],
+ "provenance": {
+  "analyzer": "khai.op.tasks.segmentation.referring.gap_analyzer:ReferringGapAnalyzer",
+  "analyzer_version": "1.1.0",
+  "component_id": "analyze.mask-grounding-dino.referring",
+  "component_version": "1.0.0",
+  "implementation_digest": "37525e9aa1deb8fd166841fba640e434acc3d8585480d54f3f6fd2af5afd03b3",
+  "request_digest": "7a7daf84429641b1856210e0099fc4ba0465034e85c0e0fd9085b04d714ef6b4"
+ },
+ "ranking_policy": {
+  "description": "affected-hardness: sum of affected severity / sample count; ties by id",
+  "id": "affected-hardness.v1",
+  "minimum_support": 1
+ },
+ "sample_count": 5,
+ "schema_version": 1,
+ "task_profile": "segmentation.referring.v1"
+}

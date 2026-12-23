@@ -1,0 +1,11 @@
+# Analyzer settings moved verbatim in value from the shared task profile.
+failure_kinds:
+- referring.false_presence
+- referring.false_absence
+- referring.low_mask_iou
+version: 1.1.0
+options:
+  minimum_iou: 0.5
+slices:
+  short_expression_words: 3
+  medium_expression_words: 8

@@ -1,16 +1,17 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""What a mine component takes from the round: the seeds the route step sent to it (``mine.routed_seeds``), and the
-packless neighbour selector's refusal of PAS rows (they need the bound model's mine)."""
+"""What a mine component takes from the round: the seeds the route step sent to it (``routed_seeds``), and the
+packless neighbour selector's refusal of PAS rows (they need the deterministic_v2 mine, bound to the model's
+``embed`` Job)."""
 from types import SimpleNamespace
 from unittest import mock
 
 import pytest
 
 from khai_data_services.ops import mining
-from khai_data_services.ops.mine import routed_seeds
+from khai_data_services.ops.mining import DETERMINISTIC_V2_SELECTOR, routed_seeds
 
-MINE = "mine.siglip2-pas"
+MINE = DETERMINISTIC_V2_SELECTOR
 
 
 def decision(component_id, *ids):
@@ -31,11 +32,12 @@ def pas_row(key):
 
 def test_the_packless_selector_refuses_pas_rows():
     rows = {"proxy": {"p1": pas_row("p1")}, "mining_pool": {"t1": pas_row("t1")}}
-    request = {"report": {}, "routing": {}, "configuration": {}, "proxy": "proxy", "pool": "mining_pool", "heldout": []}
+    request = {"report": {}, "routing": {}, "configuration": {}, "proxy": "proxy", "pool": "mining_pool",
+               "heldout": []}
 
     def snapshot(artifacts, ref, role=None):
         return {"role": ref, "format": "retrieval.identities"}, rows[ref]
 
     with mock.patch.object(mining, "dataset_rows", snapshot), mock.patch.object(mining, "require_disjoint"), \
-            pytest.raises(ValueError, match="bound SigLIP2 mine"):
+            pytest.raises(ValueError, match="deterministic-v2"):
         mining.AnnotatedNeighborSelector(()).invoke_with_context(request, SimpleNamespace(artifacts=None))

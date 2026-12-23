@@ -1,0 +1,1763 @@
+# The gear's own components (generated: scripts/make_declarations.py). Each entry
+# is a component a build entry may name: the operation whose Job does its work (null: a
+# decide Job answers it), the methods and values that Job carries, and the JSON Schemas of
+# its request and result.
+$defs:
+  defaults:
+    type: object
+    required:
+    - methods
+    properties:
+      methods:
+        $ref: '#/$defs/methods'
+  methods:
+    type: object
+    required:
+    - mining
+    properties:
+      mining:
+        $ref: '#/$defs/mining'
+  mining:
+    type: object
+    description: '{"default": <method>, "<method>": <resolved default params>}: the
+      site''s mining method and, under each method''s name, its resolved default params.'
+    required:
+    - default
+    properties:
+      default:
+        enum:
+        - knn_embedding
+        - hybrid_mining
+        - deterministic_v2
+    additionalProperties:
+      type: object
+  iteration_settings:
+    type: object
+    description: 'Where a later step finds a value: the slot that holds its reference
+      and the id of the step that gives the slot.'
+    additionalProperties: false
+    required:
+    - slot
+    - step
+    properties:
+      slot:
+        type: string
+        minLength: 1
+      step:
+        type: string
+        minLength: 1
+  data.mine.layout.request:
+    properties:
+      state:
+        $ref: '#/$defs/state'
+  state:
+    properties:
+      defaults:
+        $ref: '#/$defs/defaults-2'
+  defaults-2:
+    properties:
+      methods:
+        $ref: '#/$defs/methods-2'
+  methods-2:
+    properties:
+      mining:
+        $ref: '#/$defs/mining-2'
+  mining-2:
+    properties:
+      default:
+        const: hybrid_mining
+  data.mine.layout.request-2:
+    properties:
+      state:
+        $ref: '#/$defs/state-2'
+  state-2:
+    required:
+    - binding
+    properties:
+      binding:
+        required:
+        - config
+  build:
+    type: object
+    description: One build entry, in tao-khai's build grammar (one Job the step adds).
+    additionalProperties: false
+    required:
+    - request
+    anyOf:
+    - required:
+      - component
+    - required:
+      - capability
+      - of
+    properties:
+      id:
+        type: string
+        minLength: 1
+      component:
+        anyOf:
+        - type: string
+          minLength: 1
+        - type: object
+      capability:
+        type: string
+        minLength: 1
+      of:
+        const: bound_model
+      request:
+        type: object
+      when: {}
+      stop_if:
+        type: array
+        items:
+          type: object
+      give:
+        type: object
+        additionalProperties:
+          type: array
+      record:
+        type: object
+        additionalProperties:
+          type: array
+      prepare:
+        type: object
+  NeighborConfiguration:
+    additionalProperties: false
+    description: Complete nearest-neighbour parameters with the verified artifact-space
+      context.
+    properties:
+      top_k:
+        minimum: 1
+        type: integer
+      max_samples:
+        minimum: 1
+        type: integer
+      similarity_threshold:
+        maximum: 1
+        minimum: -1
+        type: number
+      chunk_size:
+        minimum: 1
+        type: integer
+      embedding_space:
+        minLength: 1
+        type: string
+    required:
+    - top_k
+    - similarity_threshold
+    - chunk_size
+    - embedding_space
+    type: object
+  configuration:
+    additionalProperties: false
+    description: Failure-neighbor retrieval plus pool-wide uncertainty exploration.
+    properties:
+      max_samples:
+        description: 'Maximum samples selected across both strategies (None: no limit).'
+        minimum: 1
+        type: integer
+      neighbors_per_query:
+        description: Maximum accepted neighbors per failure query.
+        minimum: 1
+        type: integer
+      candidate_multiplier:
+        description: Candidate depth relative to neighbors_per_query.
+        minimum: 1
+        type: integer
+      min_similarity:
+        description: Initial cosine threshold for failure-neighbor retrieval.
+        maximum: 1
+        minimum: -1
+        type: number
+      hard_min_similarity:
+        description: Lowest allowed cosine threshold after retrieval relaxation.
+        maximum: 1
+        minimum: -1
+        type: number
+      similarity_step:
+        description: Cosine threshold decrement when retrieval is underfilled.
+        exclusiveMinimum: 0
+        type: number
+      duplicate_similarity:
+        description: Cosine similarity at which a candidate counts as a duplicate.
+        maximum: 1
+        minimum: -1
+        type: number
+      exploration_fraction:
+        description: Fraction of the total budget reserved for uncertainty exploration.
+        maximum: 1
+        minimum: 0
+        type: number
+      diversity_weight:
+        description: Novelty weight in exploration; remaining weight is uncertainty.
+        maximum: 1
+        minimum: 0
+        type: number
+      chunk_size:
+        description: Maximum pool rows per scoring block.
+        minimum: 1
+        type: integer
+    required:
+    - neighbors_per_query
+    - candidate_multiplier
+    - min_similarity
+    - hard_min_similarity
+    - similarity_step
+    - duplicate_similarity
+    - exploration_fraction
+    - diversity_weight
+    - chunk_size
+    type: object
+  configuration-2:
+    additionalProperties: false
+    description: 'Pool pairs for each ``deterministic_v2`` gap''s confusion, with
+      the query''s other attributes unchanged:
+
+      positive ones (the asked value) and contrast ones (the confused value), nearest
+      by caption.'
+    properties:
+      neighbors_per_query:
+        minimum: 2
+        type: integer
+      max_samples:
+        minimum: 1
+        type: integer
+      vocab_dir:
+        minLength: 1
+        type: string
+    required:
+    - neighbors_per_query
+    type: object
+  Ref:
+    additionalProperties: false
+    description: 'An immutable, content-addressed object: ``sha256`` is its identity,
+      ``uri`` a location hint and
+
+      ``schema`` its content type (``vocab.ArtifactSchema``). Compare references by
+      ``sha256``. Step requests
+
+      and results carry them; the host''s object cache and a Job''s staged inputs
+      hold the objects.'
+    properties:
+      uri:
+        minLength: 1
+        type: string
+      sha256:
+        pattern: ^[a-f0-9]{64}$
+        type: string
+      schema:
+        minLength: 1
+        type: string
+    required:
+    - uri
+    - sha256
+    - schema
+    type: object
+  ReportWithContext:
+    additionalProperties: false
+    description: A ``GapAnalysis`` with its proxy ``context``, as routing and mining
+      read it.
+    properties:
+      schema_version:
+        const: 1
+        type: integer
+      task_profile:
+        minLength: 1
+        type: string
+      sample_count:
+        minimum: 1
+        type: integer
+      failures:
+        items:
+          $ref: '#/$defs/failures'
+        type: array
+      hypotheses:
+        items:
+          additionalProperties: true
+          type: object
+        type: array
+      ranking_policy:
+        additionalProperties: true
+        type: object
+      limitations:
+        items:
+          minLength: 1
+          type: string
+        type: array
+      provenance:
+        additionalProperties: true
+        type: object
+      gap_report:
+        additionalProperties: true
+        type: object
+      context:
+        $ref: '#/$defs/AnalysisContext'
+      summary:
+        additionalProperties: true
+        type: object
+    required:
+    - schema_version
+    - task_profile
+    - sample_count
+    - failures
+    - hypotheses
+    - ranking_policy
+    - limitations
+    - provenance
+    - context
+    type: object
+  failures:
+    additionalProperties: false
+    description: 'One ranked failure group: its kind, slice, support, affected samples
+      and priority score.'
+    properties:
+      id:
+        minLength: 1
+        type: string
+      kind:
+        minLength: 1
+        type: string
+      slice:
+        anyOf:
+        - type: string
+        - type: 'null'
+      support:
+        minimum: 1
+        type: integer
+      affected_count:
+        minimum: 1
+        type: integer
+      affected_fraction:
+        maximum: 1
+        minimum: 0
+        type: number
+      mean_hardness:
+        minimum: 0
+        type: number
+      priority_score:
+        minimum: 0
+        type: number
+      sample_ids:
+        items:
+          minLength: 1
+          type: string
+        minItems: 1
+        type: array
+        uniqueItems: true
+      rank:
+        minimum: 1
+        type: integer
+      selectors:
+        additionalProperties: true
+        type: object
+      evidence:
+        items:
+          $ref: '#/$defs/evidence'
+        type: array
+      evidence_truncated:
+        type: boolean
+    required:
+    - id
+    - kind
+    - slice
+    - support
+    - affected_count
+    - affected_fraction
+    - priority_score
+    - sample_ids
+    - rank
+    type: object
+  evidence:
+    additionalProperties: false
+    description: 'One sample''s evidence for a failure: its severity and measurements.'
+    properties:
+      sample_id:
+        minLength: 1
+        type: string
+      severity:
+        maximum: 1
+        minimum: 0
+        type: number
+      measurements:
+        additionalProperties: true
+        type: object
+    required:
+    - sample_id
+    - severity
+    - measurements
+    type: object
+  AnalysisContext:
+    additionalProperties: false
+    description: 'The proxy-set evaluation an analysis is about: checkpoint, dataset,
+      predictions, protocol, label map
+
+      and the proxy snapshot itself (a gap analysis that looks at the images is staged
+      with them).'
+    properties:
+      dataset_role:
+        const: proxy
+        type: string
+      checkpoint:
+        $ref: '#/$defs/Ref'
+      dataset:
+        $ref: '#/$defs/Ref'
+      predictions:
+        $ref: '#/$defs/Ref'
+      protocol:
+        minLength: 1
+        type: string
+      label_map:
+        $ref: '#/$defs/Ref'
+      snapshot:
+        $ref: '#/$defs/Ref'
+      embeddings:
+        $ref: '#/$defs/Ref'
+    required:
+    - dataset_role
+    - checkpoint
+    - dataset
+    - predictions
+    - protocol
+    type: object
+  ComponentCall:
+    additionalProperties: false
+    description: 'A call to a registered component: its id, exact version and configuration.'
+    properties:
+      component_id:
+        minLength: 1
+        type: string
+      version:
+        minLength: 1
+        type: string
+      configuration:
+        additionalProperties: true
+        type: object
+    required:
+    - component_id
+    - version
+    - configuration
+    type: object
+  RoutingResult:
+    additionalProperties: false
+    description: 'The ``routing`` result: one decision per failure and the overall
+      status, tied to the report and the
+
+      rules by digest.'
+    properties:
+      schema_version:
+        const: 1
+        type: integer
+      task_profile:
+        minLength: 1
+        type: string
+      report_digest:
+        pattern: ^[a-f0-9]{64}$
+        type: string
+      rules_digest:
+        pattern: ^[a-f0-9]{64}$
+        type: string
+      status:
+        description: 'A routing result''s status: fixes proposed, a failure needs
+          review, or no failure to route.'
+        enum:
+        - proposed
+        - needs_review
+        - no_action
+        type: string
+      decisions:
+        items:
+          $ref: '#/$defs/RoutingDecisionItem'
+        type: array
+    required:
+    - schema_version
+    - task_profile
+    - report_digest
+    - rules_digest
+    - status
+    - decisions
+    type: object
+  RoutingDecisionItem:
+    additionalProperties: false
+    description: 'Routing''s decision for one failure: propose its rule''s fix or
+      send it to review, with the query
+
+      samples.'
+    properties:
+      failure_id:
+        minLength: 1
+        type: string
+      disposition:
+        description: 'What routing does with one failure: propose its rule''s fix,
+          or review it.'
+        enum:
+        - propose
+        - review
+        type: string
+      reason_code:
+        description: 'Why routing gave a failure its disposition: a rule matched its
+          kind, or no rule did.'
+        enum:
+        - MATCHED_EXPLICIT_RULE
+        - NO_ROUTING_RULE
+        type: string
+      component:
+        anyOf:
+        - $ref: '#/$defs/ComponentCall'
+        - type: 'null'
+      selectors:
+        additionalProperties: true
+        type: object
+      query_sample_ids:
+        items:
+          minLength: 1
+          type: string
+        minItems: 1
+        type: array
+        uniqueItems: true
+    required:
+    - failure_id
+    - disposition
+    - reason_code
+    - component
+    - selectors
+    - query_sample_ids
+    type: object
+  Selection:
+    additionalProperties: false
+    description: 'The ``enhancer`` result: the pool samples mined for the round and
+      their training manifest.'
+    properties:
+      schema_version:
+        const: 1
+        type: integer
+      count:
+        minimum: 0
+        type: integer
+      sample_ids:
+        items:
+          minLength: 1
+          type: string
+        type: array
+      pool:
+        $ref: '#/$defs/Ref'
+      training_manifest:
+        $ref: '#/$defs/Ref'
+      provenance:
+        additionalProperties: true
+        type: object
+    required:
+    - schema_version
+    - count
+    - sample_ids
+    - pool
+    - training_manifest
+    - provenance
+    type: object
+data.mine.layout:
+  operation: null
+  uses:
+    methods: []
+    values: []
+  summary: 'Lay out a mine step: the mining Jobs of the site''s method, then the accumulated
+    selection.'
+  request:
+    type: object
+    required:
+    - schema_version
+    - step_id
+    - options
+    - state
+    properties:
+      schema_version:
+        const: 1
+      step_id:
+        type: string
+        minLength: 1
+      options:
+        type: object
+        additionalProperties: false
+        required:
+        - heldout
+        - query
+        - pool
+        properties:
+          heldout:
+            type: array
+            items:
+              type: string
+              minLength: 1
+          query:
+            type: string
+            minLength: 1
+          pool:
+            type: string
+            minLength: 1
+      state:
+        type: object
+        required:
+        - defaults
+        properties:
+          binding:
+            type: object
+            properties:
+              failure_kinds:
+                type: array
+                items:
+                  type: string
+                  minLength: 1
+              supports_epochs:
+                type: boolean
+              config:
+                type: object
+          defaults:
+            $ref: '#/$defs/defaults'
+          iteration_settings:
+            anyOf:
+            - $ref: '#/$defs/iteration_settings'
+            - type: 'null'
+    allOf:
+    - if:
+        $ref: '#/$defs/data.mine.layout.request'
+      then:
+        $ref: '#/$defs/data.mine.layout.request-2'
+      else:
+        if:
+          properties:
+            state:
+              properties:
+                defaults:
+                  properties:
+                    methods:
+                      properties:
+                        mining:
+                          $ref: '#/$defs/mining-2'
+                        default:
+                          const: deterministic_v2
+        then:
+          properties:
+            state:
+              required:
+              - datasets
+              properties:
+                datasets:
+                  type: object
+                  description: Dataset role -> its snapshot reference.
+                  additionalProperties:
+                    type: object
+        else:
+          properties:
+            state:
+              required:
+              - datasets
+              - snapshots
+              properties:
+                datasets:
+                  type: object
+                  description: Dataset role -> its snapshot reference.
+                  additionalProperties:
+                    type: object
+  result:
+    type: object
+    additionalProperties: false
+    required:
+    - schema_version
+    - build
+    - state
+    properties:
+      schema_version:
+        const: 1
+      prepare:
+        type: array
+        description: The dataset-service Jobs the engine runs when the graph is built,
+          before it lays out the entries. Left out for hybrid_mining, which needs
+          no embeddings.
+        minItems: 1
+        maxItems: 1
+        items:
+          type: object
+          description: 'One check_embeddings dataset-service Job: every row of the
+            query and the pool snapshot carries a vector in the policy''s embedding
+            space.'
+          additionalProperties: false
+          required:
+          - operation
+          - options
+          properties:
+            operation:
+              const: check_embeddings
+            options:
+              type: object
+              additionalProperties: false
+              required:
+              - datasets
+              - space
+              properties:
+                datasets:
+                  type: array
+                  description: The query role's snapshot reference, then the pool
+                    role's.
+                  minItems: 2
+                  maxItems: 2
+                  items:
+                    type: object
+                snapshots:
+                  type: object
+                  additionalProperties:
+                    type: object
+                space:
+                  type: string
+                  minLength: 1
+      build:
+        type: array
+        minItems: 1
+        items:
+          $ref: '#/$defs/build'
+      state:
+        type: object
+        description: The gear's run state this step sets (gear.yaml state).
+        additionalProperties: false
+        required:
+        - selection_source
+        properties:
+          selection_source:
+            $ref: '#/$defs/iteration_settings'
+data.mine.seeds:
+  operation: null
+  uses:
+    methods: []
+    values: []
+  summary: 'List what a hybrid_mining round starts from: the failing proxy samples
+    and the mined pool samples.'
+  request:
+    type: object
+    required:
+    - schema_version
+    - report
+    - exclude
+    properties:
+      schema_version:
+        const: 1
+      report:
+        type: object
+        description: The gap report; only its failures' sample ids are read.
+        required:
+        - failures
+        properties:
+          failures:
+            type: array
+            items:
+              type: object
+              required:
+              - sample_ids
+              properties:
+                sample_ids:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+      exclude:
+        type: array
+        description: The pool sample ids trained on so far, one list per round.
+        items:
+          type: array
+          items:
+            type: string
+            minLength: 1
+  result:
+    type: object
+    additionalProperties: false
+    required:
+    - schema_version
+    - count
+    - query_sample_ids
+    - exclude
+    properties:
+      schema_version:
+        const: 1
+      count:
+        type: integer
+        minimum: 0
+      query_sample_ids:
+        type: array
+        items:
+          type: string
+          minLength: 1
+        uniqueItems: true
+      exclude:
+        type: array
+        items:
+          type: string
+          minLength: 1
+        uniqueItems: true
+data.result:
+  operation: null
+  uses:
+    methods: []
+    values: []
+  summary: Give the DEFT history of an ended run as the details of the stage result.
+  request:
+    type: object
+    required:
+    - schema_version
+    - run
+    - results
+    properties:
+      schema_version:
+        const: 1
+      run:
+        type: object
+        description: The engine's default result parts; the status and the stop cause
+          are read.
+        required:
+        - status
+        properties:
+          status:
+            type: string
+            minLength: 1
+          stop_cause:
+            anyOf:
+            - type: string
+            - type: 'null'
+      results:
+        type: object
+        description: Every step's result document, by step id.
+      decisions:
+        type: array
+        description: The gear decisions answered in the session, each naming its step.
+        items:
+          type: object
+      gpu_by_step:
+        type:
+        - object
+        - 'null'
+        description: The run's GPU-seconds by step id (a round's ``cost``), None when
+          its Jobs' usage is unrecorded.
+      execution_by_step:
+        type:
+        - object
+        - 'null'
+        description: The time each step's Jobs count against the plan's execution
+          budget (a round's ``cost.execution_seconds``), None for a step recorded
+          before it was kept or when none is.
+      documents:
+        type: object
+        description: The JSON artifacts the results reference, by sha256.
+      kpi:
+        type: object
+        description: The task's KPI; the first objective's metric names a round record's
+          baseline.
+      steps:
+        type: array
+        description: The run's steps in order; each may carry its stored result's
+          reference (``result``).
+        items:
+          type: object
+  result:
+    type: object
+    oneOf:
+    - type: object
+      additionalProperties: false
+      required:
+      - schema_version
+      - result
+      properties:
+        schema_version:
+          const: 1
+        result:
+          type: object
+          description: 'The parts that replace the engine''s default ones: this gear
+            gives details.'
+          additionalProperties: false
+          required:
+          - details
+          properties:
+            details:
+              type: object
+              description: 'The data gear''s part of a stage result: the DEFT history,
+                one entry per round.'
+              properties:
+                rounds:
+                  type: array
+                  items:
+                    type: object
+                    description: 'One DEFT iteration: its root causes, the action
+                      taken, its effect and its cost (``gpu_seconds``, wall time x
+                      GPUs, and ``execution_seconds``, the time the plan''s budget
+                      counts), with the gear decisions answered in it. Iteration 0
+                      holds only the decisions outside an iteration.'
+                    required:
+                    - iteration
+                    - baseline
+                    - decisions
+                    additionalProperties: false
+                    properties:
+                      iteration:
+                        type: integer
+                        minimum: 0
+                      root_causes:
+                        type: object
+                        required:
+                        - failures
+                        - top_confusions
+                        properties:
+                          iteration:
+                            type: integer
+                            minimum: 1
+                          dataset:
+                            anyOf:
+                            - type: object
+                            - type: 'null'
+                            properties:
+                              role:
+                                anyOf:
+                                - type: string
+                                - type: 'null'
+                              digest:
+                                anyOf:
+                                - type: string
+                                - type: 'null'
+                          failures:
+                            type: array
+                            items:
+                              type: object
+                              required:
+                              - kind
+                          top_confusions:
+                            type: array
+                            maxItems: 5
+                            items:
+                              type: object
+                      action:
+                        type: object
+                        required:
+                        - seeds
+                        properties:
+                          method: {}
+                          min_similarity:
+                            anyOf:
+                            - type: number
+                            - type: 'null'
+                          max_samples:
+                            anyOf:
+                            - type: integer
+                              minimum: 0
+                            - type: 'null'
+                          top_k:
+                            anyOf:
+                            - type: integer
+                              minimum: 0
+                            - type: 'null'
+                          seeds:
+                            type: integer
+                            minimum: 0
+                          selected:
+                            anyOf:
+                            - type: integer
+                              minimum: 0
+                            - type: 'null'
+                          similarity:
+                            anyOf:
+                            - type: object
+                              required:
+                              - min
+                              - max
+                            - type: 'null'
+                          training_rows:
+                            anyOf:
+                            - type: integer
+                              minimum: 0
+                            - type: 'null'
+                          epochs:
+                            anyOf:
+                            - type: integer
+                              minimum: 0
+                            - type: 'null'
+                      effect:
+                        type: object
+                        required:
+                        - metric_before
+                        - metric_after
+                        - check
+                        properties:
+                          metric_before:
+                            type: object
+                            additionalProperties:
+                              type: number
+                          metric_after:
+                            type: object
+                            additionalProperties:
+                              type: number
+                          miss_at_1_before:
+                            anyOf:
+                            - type: object
+                              additionalProperties:
+                                type: integer
+                            - type: 'null'
+                          miss_at_1_after:
+                            anyOf:
+                            - type: object
+                              additionalProperties:
+                                type: integer
+                            - type: 'null'
+                          seeds_fixed:
+                            anyOf:
+                            - type: object
+                              additionalProperties:
+                                type: integer
+                            - type: 'null'
+                          map_change:
+                            anyOf:
+                            - type: object
+                            - type: 'null'
+                          kept:
+                            anyOf:
+                            - type: boolean
+                            - type: 'null'
+                          check:
+                            type: object
+                            required:
+                            - reasons
+                      baseline:
+                        type: object
+                        required:
+                        - value
+                        - metric
+                        - evaluation
+                        properties:
+                          value:
+                            anyOf:
+                            - type: number
+                            - type: 'null'
+                          metric:
+                            anyOf:
+                            - type: string
+                            - type: 'null'
+                          evaluation:
+                            type: object
+                            required:
+                            - step
+                            - result
+                            properties:
+                              step:
+                                type: string
+                              result: {}
+                      cost:
+                        type: object
+                      decisions:
+                        type: array
+                        items:
+                          type: object
+                baseline:
+                  type: object
+                  required:
+                  - value
+                  - metric
+                  - evaluation
+                  properties:
+                    value:
+                      anyOf:
+                      - type: number
+                      - type: 'null'
+                    metric:
+                      anyOf:
+                      - type: string
+                      - type: 'null'
+                    evaluation:
+                      type: object
+              required:
+              - rounds
+    - type: object
+      additionalProperties: false
+      required:
+      - schema_version
+      - no_result
+      properties:
+        schema_version:
+          const: 1
+        no_result:
+          type: string
+          minLength: 1
+data.route.layout:
+  operation: null
+  uses:
+    methods: []
+    values: []
+  summary: 'Lay out a route step: the iteration''s settings Job, then the routing
+    Job.'
+  request:
+    type: object
+    required:
+    - schema_version
+    - step_id
+    - options
+    - state
+    properties:
+      schema_version:
+        const: 1
+      step_id:
+        type: string
+        minLength: 1
+      options:
+        type: object
+        additionalProperties: false
+        properties:
+          routed_kinds:
+            anyOf:
+            - type: array
+              items:
+                type: string
+            - type: 'null'
+          only_kinds:
+            anyOf:
+            - type: array
+              items:
+                type: string
+            - type: 'null'
+      state:
+        type: object
+        required:
+        - binding
+        - defaults
+        properties:
+          binding:
+            type: object
+            properties:
+              failure_kinds:
+                type: array
+                items:
+                  type: string
+                  minLength: 1
+              supports_epochs:
+                type: boolean
+              config:
+                type: object
+            required:
+            - failure_kinds
+            - supports_epochs
+          defaults:
+            $ref: '#/$defs/defaults'
+    allOf:
+    - if:
+        $ref: '#/$defs/data.mine.layout.request'
+      then:
+        $ref: '#/$defs/data.mine.layout.request-2'
+      else:
+        properties:
+          state:
+            required:
+            - snapshots
+            properties:
+              snapshots:
+                type: object
+  result:
+    type: object
+    additionalProperties: false
+    required:
+    - schema_version
+    - build
+    - state
+    properties:
+      schema_version:
+        const: 1
+      build:
+        type: array
+        minItems: 1
+        items:
+          $ref: '#/$defs/build'
+      state:
+        type: object
+        description: The gear's run state this step sets (gear.yaml state).
+        additionalProperties: false
+        required:
+        - iteration_settings
+        properties:
+          iteration_settings:
+            $ref: '#/$defs/iteration_settings'
+decide.failure-modes:
+  operation: null
+  uses:
+    methods: []
+    values: []
+  summary: Name the failure modes and root causes of the gap report's failure groups.
+  request:
+    type: object
+    required:
+    - report
+    additionalProperties: false
+    properties:
+      report:
+        type: object
+        description: 'The gap report (the analyzer''s result): its ranked failure
+          groups.'
+        required:
+        - failures
+        properties:
+          failures:
+            type: array
+            items:
+              type: object
+              required:
+              - id
+              - kind
+              - rank
+              - sample_ids
+              properties:
+                id:
+                  type: string
+                  minLength: 1
+                kind:
+                  type: string
+                  minLength: 1
+                rank:
+                  type: integer
+                  minimum: 1
+                slice:
+                  type:
+                  - string
+                  - 'null'
+                sample_ids:
+                  type: array
+                  items:
+                    type: string
+  result:
+    description: The failure_modes answer (FailureModesDecision); null when the report
+      has no failure.
+    anyOf:
+    - additionalProperties: true
+      description: 'The ``failure_modes`` answer: the failure modes and root causes
+        from the gap report.'
+      properties:
+        schema_version:
+          const: 1
+          type: integer
+        rationale:
+          minLength: 1
+          type: string
+        evidence:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        failure_modes:
+          items:
+            additionalProperties: true
+            type: object
+          minItems: 1
+          type: array
+      required:
+      - schema_version
+      - failure_modes
+      type: object
+    - type: 'null'
+decide.iteration.settings:
+  operation: null
+  uses:
+    methods: []
+    values: []
+  summary: Choose an iteration's mining params and training epochs.
+  request:
+    type: object
+    required:
+    - schema_version
+    - round
+    - rounds
+    - configuration
+    - evidence
+    additionalProperties: false
+    properties:
+      schema_version:
+        const: 1
+      round:
+        type: integer
+        minimum: 1
+      rounds:
+        type: integer
+        minimum: 1
+      method:
+        enum:
+        - knn_embedding
+        - hybrid_mining
+        - deterministic_v2
+      configuration:
+        anyOf:
+        - $ref: '#/$defs/NeighborConfiguration'
+        - $ref: '#/$defs/configuration'
+        - $ref: '#/$defs/configuration-2'
+      epochs:
+        type: integer
+        minimum: 1
+      previous:
+        anyOf:
+        - type: object
+        - type: 'null'
+      evidence:
+        type: object
+        additionalProperties: true
+      methods:
+        description: 'The site''s described method contracts (capabilities.methods
+          of the describe documents): "<module>.<method>" -> {operation, schema, defaults}.
+          The mining.hybrid_mining entry''s schema is the hybrid answer schema; null
+          or absent: khai.core''s HybridMiningParams.'
+        anyOf:
+        - type: object
+          additionalProperties:
+            type: object
+        - type: 'null'
+  result:
+    type: object
+    required:
+    - schema_version
+    - configuration
+    additionalProperties: false
+    properties:
+      schema_version:
+        const: 1
+      configuration:
+        anyOf:
+        - $ref: '#/$defs/NeighborConfiguration'
+        - $ref: '#/$defs/configuration'
+        - $ref: '#/$defs/configuration-2'
+      epochs:
+        type: integer
+        minimum: 1
+      rationale:
+        type: string
+inspect.pool.remaining:
+  operation: profile
+  uses:
+    methods: []
+    values:
+    - pool
+  summary: Count unused annotated sample identities before proxy diagnosis.
+  request:
+    additionalProperties: false
+    description: 'The ``checker`` request: the mining pool and the sample ids already
+      trained on.'
+    properties:
+      schema_version:
+        const: 1
+        type: integer
+      pool:
+        $ref: '#/$defs/Ref'
+      exclude:
+        items:
+          items:
+            minLength: 1
+            type: string
+          type: array
+        type: array
+    required:
+    - schema_version
+    - pool
+    - exclude
+    type: object
+  result:
+    additionalProperties: false
+    description: 'The ``checker`` result: how many pool samples are unused, and what
+      identifies a sample.'
+    properties:
+      schema_version:
+        const: 1
+        type: integer
+      count:
+        minimum: 0
+        type: integer
+      identity_policy:
+        minLength: 1
+        type: string
+    required:
+    - schema_version
+    - count
+    - identity_policy
+    type: object
+  kind: checker
+route.failures:
+  operation: null
+  uses:
+    methods: []
+    values: []
+  summary: Route each failure kind down one of the configured paths.
+  request:
+    additionalProperties: false
+    description: 'The ``routing`` request: the analyzed report with its proxy context.
+      ``rules``: the failure kinds
+
+      routed without a decision, each to its fix. ``paths``: the fix each configured
+      path applies (mining,
+
+      augmentation, generation); a routing decision sends a kind without a rule down
+      one of them.'
+    properties:
+      report:
+        $ref: '#/$defs/ReportWithContext'
+      rules:
+        additionalProperties:
+          $ref: '#/$defs/ComponentCall'
+        type: object
+      paths:
+        additionalProperties:
+          $ref: '#/$defs/ComponentCall'
+        default: {}
+        type: object
+      enhancers:
+        type: array
+        description: 'The enhancer components the route step configures: a rule may
+          only name one of them, at its exact version.'
+        items:
+          type: object
+          required:
+          - id
+          - version
+          properties:
+            id:
+              type: string
+              minLength: 1
+            version:
+              type: string
+              minLength: 1
+      only_kinds:
+        type: array
+        items:
+          type: string
+          minLength: 1
+        minItems: 1
+        uniqueItems: true
+    required:
+    - report
+    - rules
+    - enhancers
+    type: object
+  result:
+    $ref: '#/$defs/RoutingResult'
+select.accumulated:
+  operation: mine
+  uses:
+    methods: []
+    values: []
+  summary: 'Every pool sample mined so far: the earlier iterations'' selections and
+    this one''s.'
+  request:
+    type: object
+    required:
+    - schema_version
+    - selection
+    additionalProperties: false
+    properties:
+      schema_version:
+        const: 1
+      previous:
+        anyOf:
+        - $ref: '#/$defs/Selection'
+        - type: 'null'
+      selection:
+        $ref: '#/$defs/Selection'
+  result:
+    $ref: '#/$defs/Selection'
+select.annotated.deterministic-v2:
+  operation: mine
+  uses:
+    methods:
+    - mining
+    values: []
+  summary: Select PAS pool pairs for the analyzed gap report's attribute confusions,
+    nearest to the gap captions in the checkpoint's own embedding space.
+  request:
+    additionalProperties: false
+    description: 'The ``enhancer`` request of ``select.annotated.deterministic-v2``:
+      the report (its provenance
+
+      holds the analyze step''s saved gap report) and its routing, the proxy and pool
+      to mine, the held-out
+
+      datasets, the resolved ``mining.deterministic_v2`` configuration, the reuse
+      ledger, the bound model''s id,
+
+      the analyzed evaluation''s proxy vectors (``embeddings``) and the pool captions''
+      vectors of the ``embed``
+
+      Job (``pool_embeddings`` + ``pool_sample_ids``).'
+    properties:
+      schema_version:
+        const: 1
+        type: integer
+      report:
+        $ref: '#/$defs/ReportWithContext'
+      routing:
+        $ref: '#/$defs/RoutingResult'
+      proxy:
+        $ref: '#/$defs/Ref'
+      pool:
+        $ref: '#/$defs/Ref'
+      heldout:
+        items:
+          $ref: '#/$defs/Ref'
+        type: array
+      configuration:
+        $ref: '#/$defs/configuration-2'
+      exclude:
+        items:
+          items:
+            minLength: 1
+            type: string
+          type: array
+        type: array
+      model:
+        minLength: 1
+        type: string
+      embeddings:
+        $ref: '#/$defs/Ref'
+      pool_embeddings:
+        $ref: '#/$defs/Ref'
+      pool_sample_ids:
+        $ref: '#/$defs/Ref'
+    required:
+    - schema_version
+    - report
+    - routing
+    - proxy
+    - pool
+    - heldout
+    - configuration
+    - exclude
+    - model
+    - pool_embeddings
+    - pool_sample_ids
+    type: object
+  result:
+    $ref: '#/$defs/Selection'
+select.annotated.embedding-neighbors:
+  operation: mine
+  uses:
+    methods:
+    - mining
+    values: []
+  summary: Select unchanged annotated pool rows near the routed failures by embedding
+    similarity.
+  request:
+    additionalProperties: false
+    description: 'The ``enhancer`` request: the report and its routing, the proxy
+      and pool to mine, the held-out
+
+      datasets, the resolved mining configuration and the sample ids already trained
+      on (one list per round).'
+    properties:
+      schema_version:
+        const: 1
+        type: integer
+      report:
+        $ref: '#/$defs/ReportWithContext'
+      routing:
+        $ref: '#/$defs/RoutingResult'
+      proxy:
+        $ref: '#/$defs/Ref'
+      pool:
+        $ref: '#/$defs/Ref'
+      heldout:
+        items:
+          $ref: '#/$defs/Ref'
+        type: array
+      configuration:
+        $ref: '#/$defs/NeighborConfiguration'
+      exclude:
+        items:
+          items:
+            minLength: 1
+            type: string
+          type: array
+        type: array
+    required:
+    - schema_version
+    - report
+    - routing
+    - proxy
+    - pool
+    - heldout
+    - configuration
+    - exclude
+    type: object
+  result:
+    $ref: '#/$defs/Selection'
+select.annotated.mining-scores:
+  operation: select
+  uses:
+    methods:
+    - mining
+    values: []
+  summary: Select unchanged annotated pool rows from the mining scores a model's score
+    Job saved; exclude previously trained rows.
+  request:
+    type: object
+    additionalProperties: false
+    required:
+    - schema_version
+    - report
+    - pool
+    - heldout
+    - exclude
+    - policy
+    - scores
+    properties:
+      schema_version:
+        const: 1
+        type: integer
+      report:
+        $ref: '#/$defs/ReportWithContext'
+      pool:
+        $ref: '#/$defs/Ref'
+      heldout:
+        items:
+          $ref: '#/$defs/Ref'
+        type: array
+      exclude:
+        items:
+          items:
+            minLength: 1
+            type: string
+          type: array
+        type: array
+      policy:
+        $ref: '#/$defs/configuration'
+      scores:
+        type: object
+        additionalProperties: false
+        required:
+        - document
+        - candidates
+        - queries
+        properties:
+          document:
+            $ref: '#/$defs/Ref'
+          candidates:
+            $ref: '#/$defs/Ref'
+          queries:
+            $ref: '#/$defs/Ref'
+  result:
+    $ref: '#/$defs/Selection'
+task.analyze:
+  operation: analyze
+  uses:
+    methods:
+    - gap_analysis
+    values: []
+  summary: Analyze the model's saved predictions.
+  request:
+    additionalProperties: false
+    description: 'The ``analyzer`` request: the task profile and the per-sample records
+      to find failures in, with their
+
+      proxy context.'
+    properties:
+      schema_version:
+        const: 1
+        type: integer
+      task_profile:
+        minLength: 1
+        type: string
+      iteration:
+        minimum: 1
+        type: integer
+      records:
+        items:
+          additionalProperties: true
+          type: object
+        minItems: 1
+        type: array
+      root:
+        minLength: 1
+        type: string
+      options:
+        additionalProperties: true
+        type: object
+      gallery_ids:
+        items:
+          minLength: 1
+          type: string
+        minItems: 1
+        type: array
+        uniqueItems: true
+      minimum_support:
+        minimum: 1
+        type: integer
+      context:
+        $ref: '#/$defs/AnalysisContext'
+      failure_options:
+        additionalProperties: false
+        description: 'Failure-finding thresholds (``minimum_iou``, ``confusion_fraction``,
+          ``minimum_pixels``) and the
+
+          evidence kept per failure (``max_evidence``).'
+        properties:
+          minimum_iou:
+            maximum: 1
+            minimum: 0
+            type: number
+          confusion_fraction:
+            exclusiveMinimum: 0
+            maximum: 1
+            type: number
+          minimum_pixels:
+            minimum: 1
+            type: integer
+          max_evidence:
+            minimum: 1
+            type: integer
+        type: object
+    required:
+    - schema_version
+    - task_profile
+    type: object
+  result:
+    additionalProperties: false
+    description: 'The ``analyzer`` result: the ranked failures of the analyzed samples,
+      the ranking policy, limitations
+
+      and provenance.'
+    properties:
+      schema_version:
+        const: 1
+        type: integer
+      task_profile:
+        minLength: 1
+        type: string
+      sample_count:
+        minimum: 1
+        type: integer
+      failures:
+        items:
+          $ref: '#/$defs/failures'
+        type: array
+      hypotheses:
+        items:
+          additionalProperties: true
+          type: object
+        type: array
+      ranking_policy:
+        additionalProperties: true
+        type: object
+      limitations:
+        items:
+          minLength: 1
+          type: string
+        type: array
+      provenance:
+        additionalProperties: true
+        type: object
+      gap_report:
+        additionalProperties: true
+        type: object
+      context:
+        $ref: '#/$defs/AnalysisContext'
+      summary:
+        additionalProperties: true
+        type: object
+    required:
+    - schema_version
+    - task_profile
+    - sample_count
+    - failures
+    - hypotheses
+    - ranking_policy
+    - limitations
+    - provenance
+    type: object
+  bound: model
+  kind: analyzer

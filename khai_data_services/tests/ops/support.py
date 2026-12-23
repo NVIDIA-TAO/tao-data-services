@@ -2,22 +2,26 @@
 # SPDX-License-Identifier: Apache-2.0
 """The shared fixture helpers the data ops tests use."""
 import importlib
-from copy import deepcopy
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
 from khai.core.cv.defaults import load
 from khai.core.cv.resolved import job_values as resolve_job_values
-from khai_data_services.ops.services import snapshot_dataset
+from khai.core.cv.workflows.declarations import installed
 from khai.op import tasks
+from khai.op.container import gear_declarations
 from khai.op.datasets import DatasetKind
+from khai.op.registry import contracts
 from khai.op.resolved import Resolved
+from khai_data_services.ops.services import snapshot_dataset
 
 
 def job_values(overrides=None):
     """Every decision value a Job may carry, resolved from the CV defaults: ``{options, scoring}``."""
-    return resolve_job_values(load(overrides))
+    with installed(gear_declarations()):  # each gear's default method per module
+        return resolve_job_values(load(overrides), methods=contracts())
 
 
 def resolved(overrides=None):
@@ -60,21 +64,46 @@ REFERRING = tasks.get("segmentation.referring.v1")
 REF = {"uri": "file:///fixture", "sha256": "a" * 64, "schema": "fixture.v1"}
 CONTEXT = {"dataset_role": "proxy", "checkpoint": REF, "dataset": REF, "predictions": REF, "protocol": REFERRING.protocol}
 
+SCORED_CASES = Path(__file__).parent / "fixtures" / "scored_measurements.json"
+_RECORDED = None
+
+
+def jsonable(value):
+    """``value`` as plain JSON: numpy arrays become lists and numpy scalars become numbers."""
+    def default(v):
+        return v.tolist() if isinstance(v, np.ndarray) else v.item()
+    return json.loads(json.dumps(value, default=default))
+
+
+def scored(case, rows, predictions, task_options=None):
+    """The measurements ``score_all`` recorded for ``case`` in ``fixtures/scored_measurements.json``: the data
+    ops never score — a model stack did, and the exchanged file carries exactly this JSON body. The recorded
+    inputs are asserted so a test whose rows drift from the recording fails loudly."""
+    global _RECORDED
+    if _RECORDED is None:
+        _RECORDED = json.loads(SCORED_CASES.read_text())
+    recorded = _RECORDED[case]
+    inputs = [jsonable(rows), jsonable(predictions), task_options]
+    assert inputs == recorded["inputs"], f"{case}: the scored inputs changed; rerun fixtures/make_scored_measurements.py"
+    return recorded["measurements"]
+
 
 def referring_request():
-    """Five expressions scored by the real referring task: correct no-target, false presence, false absence,
-    a poor mask (IoU 1/3) and an exact mask."""
+    """Five expressions with the measurements the referring scorer recorded: correct no-target, false presence,
+    false absence, a poor mask (IoU 1/3) and an exact mask."""
     pixel = np.zeros((2, 2), dtype=bool)
     pixel[1, 0] = True
     exact = np.ones((2, 2), dtype=bool)
     exact[0, 0] = False
     cases = [([], {"no_target": True}), ([], {"mask": pixel}), ([REGION], {"no_target": True}),
              ([REGION], {"mask": pixel}), ([REGION], {"mask": exact})]
-    records = []
-    for index, (regions, prediction) in enumerate(cases):
-        row = {"image_id": 10, "file_name": "0.jpg",
-               "grounding": {"expression_id": index, "sent_id": 0, "expression": f"object {index}", "regions": regions}}
-        records.append({"sample_id": REFERRING.sample_id(row), "row": row, "measurement": REFERRING.score(row, prediction)})
+    rows = [{"image_id": 10, "file_name": "0.jpg",
+             "grounding": {"expression_id": index, "sent_id": 0, "expression": f"object {index}", "regions": regions}}
+            for index, (regions, _) in enumerate(cases)]
+    predictions = [prediction for _, prediction in cases]
+    measurements = scored("support.referring", rows, predictions)
+    records = [{"sample_id": REFERRING.sample_id(row), "row": row, "measurement": measurement}
+               for row, measurement in zip(rows, measurements)]
     return {"schema_version": 1, "task_profile": REFERRING.id, "context": deepcopy(CONTEXT), "records": records}
 
 

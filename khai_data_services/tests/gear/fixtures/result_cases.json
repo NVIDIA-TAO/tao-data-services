@@ -1,0 +1,1670 @@
+{
+ "cases": [
+  {
+   "expected": {
+    "artifacts": {},
+    "checkpoint": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+    "details": {
+     "baseline": {
+      "evaluation": {
+       "result": null,
+       "step": "baseline"
+      },
+      "metric": "retrieval_map",
+      "value": 0.4
+     },
+     "rounds": [
+      {
+       "action": {
+        "epochs": 3,
+        "max_samples": 200,
+        "method": "knn_embedding",
+        "min_similarity": 0.5,
+        "seeds": 2,
+        "selected": 2,
+        "similarity": {
+         "max": 0.81,
+         "min": 0.62
+        },
+        "top_k": null,
+        "training_rows": null
+       },
+       "baseline": {
+        "evaluation": {
+         "result": null,
+         "step": "baseline"
+        },
+        "metric": "retrieval_map",
+        "value": 0.4
+       },
+       "cost": {
+        "gpu_seconds": null,
+        "execution_seconds": null
+       },
+       "decisions": [],
+       "effect": {
+        "check": {
+         "cause": "kpi_target_reached",
+         "reasons": [
+          "the KPI is met"
+         ]
+        },
+        "kept": true,
+        "map_change": null,
+        "metric_after": {
+         "recall_at_1": 0.7,
+         "recall_at_5": 0.9,
+         "retrieval_map": 0.8
+        },
+        "metric_before": {
+         "recall_at_1": 0.3,
+         "recall_at_5": 0.5,
+         "retrieval_map": 0.4
+        },
+        "miss_at_1_after": {
+         "missed": 1,
+         "of": 3
+        },
+        "miss_at_1_before": {
+         "missed": 2,
+         "of": 3
+        },
+        "seeds_fixed": {
+         "fixed": 1,
+         "of": 2
+        }
+       },
+       "iteration": 1,
+       "root_causes": {
+        "dataset": {
+         "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+         "role": "proxy"
+        },
+        "failed_map": {
+         "after": null,
+         "before": null
+        },
+        "failed_queries": null,
+        "failures": [
+         {
+          "failing": 2,
+          "kind": "retrieval.miss_at_1",
+          "of": 3
+         },
+         {
+          "examples": [],
+          "failing": 2,
+          "group": "identity=a",
+          "group_map": {
+           "after": null,
+           "before": null,
+           "of": 0
+          },
+          "id": null,
+          "kind": "retrieval.miss_at_1",
+          "of": 2
+         }
+        ],
+        "grouped_queries": 2,
+        "iteration": 1,
+        "top_confusions": [
+         {
+          "confused_with": "b",
+          "count": 2,
+          "identity": "a"
+         }
+        ],
+        "analyzed_queries": null
+       }
+      }
+     ]
+    },
+    "metrics": {
+     "latency_ms": 12.5,
+     "memory_mb": 512.0,
+     "recall_at_1": 0.7,
+     "recall_at_5": 0.9,
+     "retrieval_map": 0.8
+    },
+    "report": "target_met: kpi_target_reached"
+   },
+   "input": {
+    "decisions": [],
+    "documents": {
+     "798a9ac517d1785b6234165e6804025a4a090b8ef57c8524ecc20b3a1d37a890": {
+      "matches": [
+       {
+        "similarity": 0.62
+       },
+       {
+        "similarity": 0.81
+       }
+      ]
+     },
+     "7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f": [
+      {
+       "evaluable": true,
+       "identity": "a",
+       "nearest_identity": "b",
+       "recall_at_1": false,
+       "sample_id": "q1"
+      },
+      {
+       "evaluable": true,
+       "identity": "a",
+       "nearest_identity": "b",
+       "recall_at_1": false,
+       "sample_id": "q2"
+      },
+      {
+       "evaluable": true,
+       "identity": "c",
+       "nearest_identity": "c",
+       "recall_at_1": true,
+       "sample_id": "q3"
+      }
+     ],
+     "c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b": [
+      {
+       "evaluable": true,
+       "identity": "a",
+       "nearest_identity": "a",
+       "recall_at_1": true,
+       "sample_id": "q1"
+      },
+      {
+       "evaluable": true,
+       "identity": "a",
+       "nearest_identity": "b",
+       "recall_at_1": false,
+       "sample_id": "q2"
+      },
+      {
+       "evaluable": true,
+       "identity": "c",
+       "nearest_identity": "c",
+       "recall_at_1": true,
+       "sample_id": "q3"
+      }
+     ]
+    },
+    "gear": "data_gear",
+    "kpi": {
+     "objectives": [
+      {
+       "metric": "retrieval_map"
+      }
+     ]
+    },
+    "results": {
+     "baseline": {
+      "assets": [],
+      "metrics": {
+       "recall_at_1": 0.3,
+       "recall_at_5": 0.5,
+       "retrieval_map": 0.4
+      },
+      "predictions": {
+       "schema": "json.v1",
+       "sha256": "7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f",
+       "uri": "file:///site/gears/runner/objects/7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f"
+      },
+      "protocol": "khai-retrieval-cosine-map.v1",
+      "provenance": {
+       "binding_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "checkpoint": {
+        "schema": "model-checkpoint",
+        "sha256": "89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6",
+        "uri": "file:///site/gears/runner/objects/89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6"
+       },
+       "dataset": {
+        "schema": "khai.dataset.v1",
+        "sha256": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+        "uri": "file:///objects/proxy"
+       },
+       "dataset_role": "proxy"
+      },
+      "schema_version": 1
+     },
+     "baseline_check": {
+      "branch": "task_unmet",
+      "cause": "",
+      "reasons": [
+       "the KPI is not met"
+      ]
+     },
+     "i1_best": {
+      "accepted": true,
+      "checkpoint": {
+       "schema": "model-checkpoint",
+       "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+       "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+      },
+      "evaluation": {
+       "assets": [],
+       "metrics": {
+        "recall_at_1": 0.7,
+        "recall_at_5": 0.9,
+        "retrieval_map": 0.8
+       },
+       "predictions": {
+        "schema": "json.v1",
+        "sha256": "c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b",
+        "uri": "file:///site/gears/runner/objects/c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b"
+       },
+       "protocol": "khai-retrieval-cosine-map.v1",
+       "provenance": {
+        "binding_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "checkpoint": {
+         "schema": "model-checkpoint",
+         "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+         "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+        },
+        "dataset": {
+         "schema": "khai.dataset.v1",
+         "sha256": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+         "uri": "file:///objects/proxy"
+        },
+        "dataset_role": "proxy"
+       },
+       "schema_version": 1
+      },
+      "schema_version": 1
+     },
+     "i1_check": {
+      "branch": "stop",
+      "cause": "kpi_target_reached",
+      "reasons": [
+       "the KPI is met"
+      ]
+     },
+     "i1_deployed": {
+      "checkpoint": {
+       "schema": "model-checkpoint",
+       "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+       "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+      },
+      "holds": true,
+      "measured": {
+       "latency_ms": 12.5,
+       "memory_mb": 512.0
+      }
+     },
+     "i1_evaluate": {
+      "assets": [],
+      "metrics": {
+       "recall_at_1": 0.7,
+       "recall_at_5": 0.9,
+       "retrieval_map": 0.8
+      },
+      "predictions": {
+       "schema": "json.v1",
+       "sha256": "c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b",
+       "uri": "file:///site/gears/runner/objects/c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b"
+      },
+      "protocol": "khai-retrieval-cosine-map.v1",
+      "provenance": {
+       "binding_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "checkpoint": {
+        "schema": "model-checkpoint",
+        "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+        "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+       },
+       "dataset": {
+        "schema": "khai.dataset.v1",
+        "sha256": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+        "uri": "file:///objects/proxy"
+       },
+       "dataset_role": "proxy"
+      },
+      "schema_version": 1
+     },
+     "i1_gap": {
+      "context": {
+       "dataset": {
+        "schema": "khai/file",
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "uri": "file:///site/objects/proxy-manifest.json"
+       },
+       "dataset_role": "proxy",
+       "protocol": "retrieval"
+      },
+      "failures": [
+       {
+        "affected_count": 2,
+        "kind": "retrieval.miss_at_1",
+        "slice": null,
+        "support": 3
+       },
+       {
+        "affected_count": 2,
+        "kind": "retrieval.miss_at_1",
+        "slice": "identity=a",
+        "support": 2
+       }
+      ],
+      "gap_report": {
+       "dataset": {
+        "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "role": "proxy"
+       },
+       "iteration": 1,
+       "kind": "khai.gap-report",
+       "model": "siglip2-pas",
+       "task_profile": "embedding.retrieval.v1"
+      }
+     },
+     "i1_select": {
+      "count": 2,
+      "provenance": {
+       "method": "knn_embedding",
+       "policy": {
+        "max_samples": 200,
+        "min_similarity": 0.5
+       },
+       "query_sample_ids": [
+        "q1",
+        "q2"
+       ],
+       "selection": {
+        "schema": "json.v1",
+        "sha256": "798a9ac517d1785b6234165e6804025a4a090b8ef57c8524ecc20b3a1d37a890",
+        "uri": "file:///site/gears/runner/objects/798a9ac517d1785b6234165e6804025a4a090b8ef57c8524ecc20b3a1d37a890"
+       }
+      }
+     },
+     "i1_train": {
+      "checkpoint": {
+       "schema": "model-checkpoint",
+       "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+       "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+      },
+      "provenance": {
+       "epochs": 3
+      },
+      "schema_version": 1
+     }
+    },
+    "run": {
+     "artifacts": {},
+     "checkpoint": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+     "metrics": {
+      "latency_ms": 12.5,
+      "memory_mb": 512.0,
+      "recall_at_1": 0.7,
+      "recall_at_5": 0.9,
+      "retrieval_map": 0.8
+     },
+     "report": "target_met: kpi_target_reached",
+     "status": "succeeded",
+     "stop_cause": "kpi_target_reached",
+     "stop_reason": "target_met"
+    },
+    "schema_version": 1,
+    "settings": {
+     "deployment": {
+      "device": "jetson-agx-orin",
+      "precision": "int8",
+      "runtime": "trt"
+     },
+     "epochs": 3,
+     "iterations": 2,
+     "selection_policy": {
+      "embedding_space": "fixture-v1",
+      "max_samples": 200,
+      "similarity_threshold": 0.5,
+      "top_k": 5
+     }
+    },
+    "steps": [
+     {
+      "id": "baseline",
+      "state": "completed",
+      "step": "evaluate"
+     },
+     {
+      "id": "baseline_check",
+      "state": "completed",
+      "step": "check"
+     },
+     {
+      "id": "i1_gap",
+      "state": "completed",
+      "step": "analyze"
+     },
+     {
+      "id": "i1_select",
+      "state": "completed",
+      "step": "mine"
+     },
+     {
+      "id": "i1_train",
+      "state": "completed",
+      "step": "train"
+     },
+     {
+      "id": "i1_evaluate",
+      "state": "completed",
+      "step": "evaluate"
+     },
+     {
+      "id": "i1_best",
+      "state": "completed",
+      "step": "keep_best"
+     },
+     {
+      "id": "i1_deployed",
+      "state": "completed",
+      "step": null
+     },
+     {
+      "id": "i1_check",
+      "state": "completed",
+      "step": "check"
+     }
+    ],
+    "workflow": "deft_mining"
+   },
+   "name": "a_run_that_reached_the_kpi"
+  },
+  {
+   "expected": {
+    "artifacts": {},
+    "checkpoint": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+    "details": {
+     "baseline": {
+      "evaluation": {
+       "result": null,
+       "step": "baseline"
+      },
+      "metric": "retrieval_map",
+      "value": 0.4
+     },
+     "rounds": [
+      {
+       "baseline": {
+        "evaluation": {
+         "result": null,
+         "step": "baseline"
+        },
+        "metric": "retrieval_map",
+        "value": 0.4
+       },
+       "decisions": [
+        {
+         "answered_by": "gear-agent",
+         "point": "next_branch",
+         "step": "baseline_check"
+        }
+       ],
+       "iteration": 0
+      },
+      {
+       "action": {
+        "epochs": 3,
+        "max_samples": 200,
+        "method": "knn_embedding",
+        "min_similarity": 0.5,
+        "seeds": 2,
+        "selected": 2,
+        "similarity": {
+         "max": 0.81,
+         "min": 0.62
+        },
+        "top_k": null,
+        "training_rows": null
+       },
+       "baseline": {
+        "evaluation": {
+         "result": null,
+         "step": "baseline"
+        },
+        "metric": "retrieval_map",
+        "value": 0.4
+       },
+       "cost": {
+        "gpu_seconds": null,
+        "execution_seconds": null
+       },
+       "decisions": [
+        {
+         "answered_by": "gear-agent",
+         "point": "routing",
+         "step": "i1_route"
+        }
+       ],
+       "effect": {
+        "check": {
+         "cause": "kpi_target_reached",
+         "reasons": [
+          "the KPI is met"
+         ]
+        },
+        "kept": true,
+        "map_change": null,
+        "metric_after": {
+         "recall_at_1": 0.7,
+         "recall_at_5": 0.9,
+         "retrieval_map": 0.8
+        },
+        "metric_before": {
+         "recall_at_1": 0.3,
+         "recall_at_5": 0.5,
+         "retrieval_map": 0.4
+        },
+        "miss_at_1_after": {
+         "missed": 1,
+         "of": 3
+        },
+        "miss_at_1_before": {
+         "missed": 2,
+         "of": 3
+        },
+        "seeds_fixed": {
+         "fixed": 1,
+         "of": 2
+        }
+       },
+       "iteration": 1,
+       "root_causes": {
+        "dataset": {
+         "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+         "role": "proxy"
+        },
+        "failed_map": {
+         "after": null,
+         "before": null
+        },
+        "failed_queries": null,
+        "failures": [
+         {
+          "failing": 2,
+          "kind": "retrieval.miss_at_1",
+          "of": 3
+         },
+         {
+          "examples": [],
+          "failing": 2,
+          "group": "identity=a",
+          "group_map": {
+           "after": null,
+           "before": null,
+           "of": 0
+          },
+          "id": null,
+          "kind": "retrieval.miss_at_1",
+          "of": 2
+         }
+        ],
+        "grouped_queries": 2,
+        "iteration": 1,
+        "top_confusions": [
+         {
+          "confused_with": "b",
+          "count": 2,
+          "identity": "a"
+         }
+        ],
+        "analyzed_queries": null
+       }
+      }
+     ]
+    },
+    "metrics": {
+     "latency_ms": 12.5,
+     "memory_mb": 512.0,
+     "recall_at_1": 0.7,
+     "recall_at_5": 0.9,
+     "retrieval_map": 0.8
+    },
+    "report": "target_met: kpi_target_reached"
+   },
+   "input": {
+    "decisions": [
+     {
+      "answered_by": "gear-agent",
+      "point": "next_branch",
+      "step": "baseline_check"
+     },
+     {
+      "answered_by": "gear-agent",
+      "point": "routing",
+      "step": "i1_route"
+     }
+    ],
+    "documents": {
+     "798a9ac517d1785b6234165e6804025a4a090b8ef57c8524ecc20b3a1d37a890": {
+      "matches": [
+       {
+        "similarity": 0.62
+       },
+       {
+        "similarity": 0.81
+       }
+      ]
+     },
+     "7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f": [
+      {
+       "evaluable": true,
+       "identity": "a",
+       "nearest_identity": "b",
+       "recall_at_1": false,
+       "sample_id": "q1"
+      },
+      {
+       "evaluable": true,
+       "identity": "a",
+       "nearest_identity": "b",
+       "recall_at_1": false,
+       "sample_id": "q2"
+      },
+      {
+       "evaluable": true,
+       "identity": "c",
+       "nearest_identity": "c",
+       "recall_at_1": true,
+       "sample_id": "q3"
+      }
+     ],
+     "c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b": [
+      {
+       "evaluable": true,
+       "identity": "a",
+       "nearest_identity": "a",
+       "recall_at_1": true,
+       "sample_id": "q1"
+      },
+      {
+       "evaluable": true,
+       "identity": "a",
+       "nearest_identity": "b",
+       "recall_at_1": false,
+       "sample_id": "q2"
+      },
+      {
+       "evaluable": true,
+       "identity": "c",
+       "nearest_identity": "c",
+       "recall_at_1": true,
+       "sample_id": "q3"
+      }
+     ]
+    },
+    "gear": "data_gear",
+    "kpi": {
+     "objectives": [
+      {
+       "metric": "retrieval_map"
+      }
+     ]
+    },
+    "results": {
+     "baseline": {
+      "assets": [],
+      "metrics": {
+       "recall_at_1": 0.3,
+       "recall_at_5": 0.5,
+       "retrieval_map": 0.4
+      },
+      "predictions": {
+       "schema": "json.v1",
+       "sha256": "7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f",
+       "uri": "file:///site/gears/runner/objects/7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f"
+      },
+      "protocol": "khai-retrieval-cosine-map.v1",
+      "provenance": {
+       "binding_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "checkpoint": {
+        "schema": "model-checkpoint",
+        "sha256": "89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6",
+        "uri": "file:///site/gears/runner/objects/89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6"
+       },
+       "dataset": {
+        "schema": "khai.dataset.v1",
+        "sha256": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+        "uri": "file:///objects/proxy"
+       },
+       "dataset_role": "proxy"
+      },
+      "schema_version": 1
+     },
+     "baseline_check": {
+      "branch": "task_unmet",
+      "cause": "",
+      "reasons": [
+       "the KPI is not met"
+      ]
+     },
+     "i1_best": {
+      "accepted": true,
+      "checkpoint": {
+       "schema": "model-checkpoint",
+       "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+       "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+      },
+      "evaluation": {
+       "assets": [],
+       "metrics": {
+        "recall_at_1": 0.7,
+        "recall_at_5": 0.9,
+        "retrieval_map": 0.8
+       },
+       "predictions": {
+        "schema": "json.v1",
+        "sha256": "c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b",
+        "uri": "file:///site/gears/runner/objects/c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b"
+       },
+       "protocol": "khai-retrieval-cosine-map.v1",
+       "provenance": {
+        "binding_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "checkpoint": {
+         "schema": "model-checkpoint",
+         "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+         "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+        },
+        "dataset": {
+         "schema": "khai.dataset.v1",
+         "sha256": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+         "uri": "file:///objects/proxy"
+        },
+        "dataset_role": "proxy"
+       },
+       "schema_version": 1
+      },
+      "schema_version": 1
+     },
+     "i1_check": {
+      "branch": "stop",
+      "cause": "kpi_target_reached",
+      "reasons": [
+       "the KPI is met"
+      ]
+     },
+     "i1_deployed": {
+      "checkpoint": {
+       "schema": "model-checkpoint",
+       "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+       "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+      },
+      "holds": true,
+      "measured": {
+       "latency_ms": 12.5,
+       "memory_mb": 512.0
+      }
+     },
+     "i1_evaluate": {
+      "assets": [],
+      "metrics": {
+       "recall_at_1": 0.7,
+       "recall_at_5": 0.9,
+       "retrieval_map": 0.8
+      },
+      "predictions": {
+       "schema": "json.v1",
+       "sha256": "c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b",
+       "uri": "file:///site/gears/runner/objects/c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b"
+      },
+      "protocol": "khai-retrieval-cosine-map.v1",
+      "provenance": {
+       "binding_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "checkpoint": {
+        "schema": "model-checkpoint",
+        "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+        "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+       },
+       "dataset": {
+        "schema": "khai.dataset.v1",
+        "sha256": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+        "uri": "file:///objects/proxy"
+       },
+       "dataset_role": "proxy"
+      },
+      "schema_version": 1
+     },
+     "i1_gap": {
+      "context": {
+       "dataset": {
+        "schema": "khai/file",
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "uri": "file:///site/objects/proxy-manifest.json"
+       },
+       "dataset_role": "proxy",
+       "protocol": "retrieval"
+      },
+      "failures": [
+       {
+        "affected_count": 2,
+        "kind": "retrieval.miss_at_1",
+        "slice": null,
+        "support": 3
+       },
+       {
+        "affected_count": 2,
+        "kind": "retrieval.miss_at_1",
+        "slice": "identity=a",
+        "support": 2
+       }
+      ],
+      "gap_report": {
+       "dataset": {
+        "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "role": "proxy"
+       },
+       "iteration": 1,
+       "kind": "khai.gap-report",
+       "model": "siglip2-pas",
+       "task_profile": "embedding.retrieval.v1"
+      }
+     },
+     "i1_select": {
+      "count": 2,
+      "provenance": {
+       "method": "knn_embedding",
+       "policy": {
+        "max_samples": 200,
+        "min_similarity": 0.5
+       },
+       "query_sample_ids": [
+        "q1",
+        "q2"
+       ],
+       "selection": {
+        "schema": "json.v1",
+        "sha256": "798a9ac517d1785b6234165e6804025a4a090b8ef57c8524ecc20b3a1d37a890",
+        "uri": "file:///site/gears/runner/objects/798a9ac517d1785b6234165e6804025a4a090b8ef57c8524ecc20b3a1d37a890"
+       }
+      }
+     },
+     "i1_train": {
+      "checkpoint": {
+       "schema": "model-checkpoint",
+       "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+       "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+      },
+      "provenance": {
+       "epochs": 3
+      },
+      "schema_version": 1
+     }
+    },
+    "run": {
+     "artifacts": {},
+     "checkpoint": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+     "metrics": {
+      "latency_ms": 12.5,
+      "memory_mb": 512.0,
+      "recall_at_1": 0.7,
+      "recall_at_5": 0.9,
+      "retrieval_map": 0.8
+     },
+     "report": "target_met: kpi_target_reached",
+     "status": "succeeded",
+     "stop_cause": "kpi_target_reached",
+     "stop_reason": "target_met"
+    },
+    "schema_version": 1,
+    "settings": {
+     "deployment": {
+      "device": "jetson-agx-orin",
+      "precision": "int8",
+      "runtime": "trt"
+     },
+     "epochs": 3,
+     "iterations": 2,
+     "selection_policy": {
+      "embedding_space": "fixture-v1",
+      "max_samples": 200,
+      "similarity_threshold": 0.5,
+      "top_k": 5
+     }
+    },
+    "steps": [
+     {
+      "id": "baseline",
+      "state": "completed",
+      "step": "evaluate"
+     },
+     {
+      "id": "baseline_check",
+      "state": "completed",
+      "step": "check"
+     },
+     {
+      "id": "i1_gap",
+      "state": "completed",
+      "step": "analyze"
+     },
+     {
+      "id": "i1_select",
+      "state": "completed",
+      "step": "mine"
+     },
+     {
+      "id": "i1_train",
+      "state": "completed",
+      "step": "train"
+     },
+     {
+      "id": "i1_evaluate",
+      "state": "completed",
+      "step": "evaluate"
+     },
+     {
+      "id": "i1_best",
+      "state": "completed",
+      "step": "keep_best"
+     },
+     {
+      "id": "i1_deployed",
+      "state": "completed",
+      "step": null
+     },
+     {
+      "id": "i1_check",
+      "state": "completed",
+      "step": "check"
+     }
+    ],
+    "workflow": "deft_mining"
+   },
+   "name": "the_rounds_with_the_decisions_answered_in_them"
+  },
+  {
+   "expected": {
+    "artifacts": {},
+    "checkpoint": "file:///site/gears/runner/objects/89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6",
+    "details": {
+     "baseline": {
+      "evaluation": {
+       "result": null,
+       "step": "baseline"
+      },
+      "metric": "retrieval_map",
+      "value": 0.4
+     },
+     "rounds": [
+      {
+       "action": {
+        "epochs": 3,
+        "max_samples": 200,
+        "method": "knn_embedding",
+        "min_similarity": 0.5,
+        "seeds": 2,
+        "selected": 2,
+        "similarity": {
+         "max": 0.81,
+         "min": 0.62
+        },
+        "top_k": null,
+        "training_rows": null
+       },
+       "baseline": {
+        "evaluation": {
+         "result": null,
+         "step": "baseline"
+        },
+        "metric": "retrieval_map",
+        "value": 0.4
+       },
+       "cost": {
+        "gpu_seconds": null,
+        "execution_seconds": null
+       },
+       "decisions": [],
+       "effect": {
+        "check": {
+         "cause": "kpi_target_reached",
+         "reasons": [
+          "the KPI is met"
+         ]
+        },
+        "kept": false,
+        "map_change": null,
+        "metric_after": {
+         "recall_at_1": 0.7,
+         "recall_at_5": 0.9,
+         "retrieval_map": 0.8
+        },
+        "metric_before": {
+         "recall_at_1": 0.3,
+         "recall_at_5": 0.5,
+         "retrieval_map": 0.4
+        },
+        "miss_at_1_after": {
+         "missed": 1,
+         "of": 3
+        },
+        "miss_at_1_before": {
+         "missed": 2,
+         "of": 3
+        },
+        "seeds_fixed": {
+         "fixed": 1,
+         "of": 2
+        }
+       },
+       "iteration": 1,
+       "root_causes": {
+        "dataset": {
+         "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+         "role": "proxy"
+        },
+        "failed_map": {
+         "after": null,
+         "before": null
+        },
+        "failed_queries": null,
+        "failures": [
+         {
+          "failing": 2,
+          "kind": "retrieval.miss_at_1",
+          "of": 3
+         },
+         {
+          "examples": [],
+          "failing": 2,
+          "group": "identity=a",
+          "group_map": {
+           "after": null,
+           "before": null,
+           "of": 0
+          },
+          "id": null,
+          "kind": "retrieval.miss_at_1",
+          "of": 2
+         }
+        ],
+        "grouped_queries": 2,
+        "iteration": 1,
+        "top_confusions": [
+         {
+          "confused_with": "b",
+          "count": 2,
+          "identity": "a"
+         }
+        ],
+        "analyzed_queries": null
+       }
+      }
+     ]
+    },
+    "metrics": {
+     "recall_at_1": 0.3,
+     "recall_at_5": 0.5,
+     "retrieval_map": 0.4
+    },
+    "report": "no_gain: no_improvement"
+   },
+   "input": {
+    "decisions": [],
+    "documents": {
+     "798a9ac517d1785b6234165e6804025a4a090b8ef57c8524ecc20b3a1d37a890": {
+      "matches": [
+       {
+        "similarity": 0.62
+       },
+       {
+        "similarity": 0.81
+       }
+      ]
+     },
+     "7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f": [
+      {
+       "evaluable": true,
+       "identity": "a",
+       "nearest_identity": "b",
+       "recall_at_1": false,
+       "sample_id": "q1"
+      },
+      {
+       "evaluable": true,
+       "identity": "a",
+       "nearest_identity": "b",
+       "recall_at_1": false,
+       "sample_id": "q2"
+      },
+      {
+       "evaluable": true,
+       "identity": "c",
+       "nearest_identity": "c",
+       "recall_at_1": true,
+       "sample_id": "q3"
+      }
+     ],
+     "c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b": [
+      {
+       "evaluable": true,
+       "identity": "a",
+       "nearest_identity": "a",
+       "recall_at_1": true,
+       "sample_id": "q1"
+      },
+      {
+       "evaluable": true,
+       "identity": "a",
+       "nearest_identity": "b",
+       "recall_at_1": false,
+       "sample_id": "q2"
+      },
+      {
+       "evaluable": true,
+       "identity": "c",
+       "nearest_identity": "c",
+       "recall_at_1": true,
+       "sample_id": "q3"
+      }
+     ]
+    },
+    "gear": "data_gear",
+    "kpi": {
+     "objectives": [
+      {
+       "metric": "retrieval_map"
+      }
+     ]
+    },
+    "results": {
+     "baseline": {
+      "assets": [],
+      "metrics": {
+       "recall_at_1": 0.3,
+       "recall_at_5": 0.5,
+       "retrieval_map": 0.4
+      },
+      "predictions": {
+       "schema": "json.v1",
+       "sha256": "7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f",
+       "uri": "file:///site/gears/runner/objects/7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f"
+      },
+      "protocol": "khai-retrieval-cosine-map.v1",
+      "provenance": {
+       "binding_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "checkpoint": {
+        "schema": "model-checkpoint",
+        "sha256": "89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6",
+        "uri": "file:///site/gears/runner/objects/89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6"
+       },
+       "dataset": {
+        "schema": "khai.dataset.v1",
+        "sha256": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+        "uri": "file:///objects/proxy"
+       },
+       "dataset_role": "proxy"
+      },
+      "schema_version": 1
+     },
+     "baseline_check": {
+      "branch": "task_unmet",
+      "cause": "",
+      "reasons": [
+       "the KPI is not met"
+      ]
+     },
+     "i1_best": {
+      "accepted": false,
+      "checkpoint": {
+       "schema": "model-checkpoint",
+       "sha256": "89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6",
+       "uri": "file:///site/gears/runner/objects/89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6"
+      },
+      "evaluation": {
+       "assets": [],
+       "metrics": {
+        "recall_at_1": 0.3,
+        "recall_at_5": 0.5,
+        "retrieval_map": 0.4
+       },
+       "predictions": {
+        "schema": "json.v1",
+        "sha256": "7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f",
+        "uri": "file:///site/gears/runner/objects/7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f"
+       },
+       "protocol": "khai-retrieval-cosine-map.v1",
+       "provenance": {
+        "binding_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "checkpoint": {
+         "schema": "model-checkpoint",
+         "sha256": "89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6",
+         "uri": "file:///site/gears/runner/objects/89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6"
+        },
+        "dataset": {
+         "schema": "khai.dataset.v1",
+         "sha256": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+         "uri": "file:///objects/proxy"
+        },
+        "dataset_role": "proxy"
+       },
+       "schema_version": 1
+      },
+      "schema_version": 1
+     },
+     "i1_check": {
+      "branch": "stop",
+      "cause": "kpi_target_reached",
+      "reasons": [
+       "the KPI is met"
+      ]
+     },
+     "i1_deployed": {
+      "checkpoint": {
+       "schema": "model-checkpoint",
+       "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+       "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+      },
+      "holds": true,
+      "measured": {
+       "latency_ms": 12.5,
+       "memory_mb": 512.0
+      }
+     },
+     "i1_evaluate": {
+      "assets": [],
+      "metrics": {
+       "recall_at_1": 0.7,
+       "recall_at_5": 0.9,
+       "retrieval_map": 0.8
+      },
+      "predictions": {
+       "schema": "json.v1",
+       "sha256": "c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b",
+       "uri": "file:///site/gears/runner/objects/c5349d694014bf1f612bb3ed35c35cf8f54cad3db51565d2496ad869e135770b"
+      },
+      "protocol": "khai-retrieval-cosine-map.v1",
+      "provenance": {
+       "binding_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "checkpoint": {
+        "schema": "model-checkpoint",
+        "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+        "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+       },
+       "dataset": {
+        "schema": "khai.dataset.v1",
+        "sha256": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+        "uri": "file:///objects/proxy"
+       },
+       "dataset_role": "proxy"
+      },
+      "schema_version": 1
+     },
+     "i1_gap": {
+      "context": {
+       "dataset": {
+        "schema": "khai/file",
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "uri": "file:///site/objects/proxy-manifest.json"
+       },
+       "dataset_role": "proxy",
+       "protocol": "retrieval"
+      },
+      "failures": [
+       {
+        "affected_count": 2,
+        "kind": "retrieval.miss_at_1",
+        "slice": null,
+        "support": 3
+       },
+       {
+        "affected_count": 2,
+        "kind": "retrieval.miss_at_1",
+        "slice": "identity=a",
+        "support": 2
+       }
+      ],
+      "gap_report": {
+       "dataset": {
+        "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "role": "proxy"
+       },
+       "iteration": 1,
+       "kind": "khai.gap-report",
+       "model": "siglip2-pas",
+       "task_profile": "embedding.retrieval.v1"
+      }
+     },
+     "i1_select": {
+      "count": 2,
+      "provenance": {
+       "method": "knn_embedding",
+       "policy": {
+        "max_samples": 200,
+        "min_similarity": 0.5
+       },
+       "query_sample_ids": [
+        "q1",
+        "q2"
+       ],
+       "selection": {
+        "schema": "json.v1",
+        "sha256": "798a9ac517d1785b6234165e6804025a4a090b8ef57c8524ecc20b3a1d37a890",
+        "uri": "file:///site/gears/runner/objects/798a9ac517d1785b6234165e6804025a4a090b8ef57c8524ecc20b3a1d37a890"
+       }
+      }
+     },
+     "i1_train": {
+      "checkpoint": {
+       "schema": "model-checkpoint",
+       "sha256": "c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92",
+       "uri": "file:///site/gears/runner/objects/c9454709ccc41c4f2b6a1fe44a2e980dc4a39dc87f6d3ab46d3c9fb4d0903e92"
+      },
+      "provenance": {
+       "epochs": 3
+      },
+      "schema_version": 1
+     }
+    },
+    "run": {
+     "artifacts": {},
+     "checkpoint": "file:///site/gears/runner/objects/89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6",
+     "metrics": {
+      "recall_at_1": 0.3,
+      "recall_at_5": 0.5,
+      "retrieval_map": 0.4
+     },
+     "report": "no_gain: no_improvement",
+     "status": "succeeded",
+     "stop_cause": "no_improvement",
+     "stop_reason": "no_gain"
+    },
+    "schema_version": 1,
+    "settings": {
+     "deployment": {
+      "device": "jetson-agx-orin",
+      "precision": "int8",
+      "runtime": "trt"
+     },
+     "epochs": 3,
+     "iterations": 2,
+     "selection_policy": {
+      "embedding_space": "fixture-v1",
+      "max_samples": 200,
+      "similarity_threshold": 0.5,
+      "top_k": 5
+     }
+    },
+    "steps": [
+     {
+      "id": "baseline",
+      "state": "completed",
+      "step": "evaluate"
+     },
+     {
+      "id": "baseline_check",
+      "state": "completed",
+      "step": "check"
+     },
+     {
+      "id": "i1_gap",
+      "state": "completed",
+      "step": "analyze"
+     },
+     {
+      "id": "i1_select",
+      "state": "completed",
+      "step": "mine"
+     },
+     {
+      "id": "i1_train",
+      "state": "completed",
+      "step": "train"
+     },
+     {
+      "id": "i1_evaluate",
+      "state": "completed",
+      "step": "evaluate"
+     },
+     {
+      "id": "i1_best",
+      "state": "completed",
+      "step": "keep_best"
+     },
+     {
+      "id": "i1_deployed",
+      "state": "completed",
+      "step": null
+     },
+     {
+      "id": "i1_check",
+      "state": "completed",
+      "step": "check"
+     }
+    ],
+    "workflow": "deft_mining"
+   },
+   "name": "a_round_whose_candidate_was_not_kept"
+  },
+  {
+   "expected": {
+    "no_result": "step i1_train failed: out of memory"
+   },
+   "input": {
+    "decisions": [],
+    "documents": {},
+    "gear": "data_gear",
+    "kpi": {
+     "objectives": [
+      {
+       "metric": "retrieval_map"
+      }
+     ]
+    },
+    "results": {
+     "baseline": {
+      "assets": [],
+      "metrics": {
+       "recall_at_1": 0.3,
+       "recall_at_5": 0.5,
+       "retrieval_map": 0.4
+      },
+      "predictions": {
+       "schema": "json.v1",
+       "sha256": "7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f",
+       "uri": "file:///site/gears/runner/objects/7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f"
+      },
+      "protocol": "khai-retrieval-cosine-map.v1",
+      "provenance": {
+       "binding_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "checkpoint": {
+        "schema": "model-checkpoint",
+        "sha256": "89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6",
+        "uri": "file:///site/gears/runner/objects/89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6"
+       },
+       "dataset": {
+        "schema": "khai.dataset.v1",
+        "sha256": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+        "uri": "file:///objects/proxy"
+       },
+       "dataset_role": "proxy"
+      },
+      "schema_version": 1
+     }
+    },
+    "run": {
+     "status": "failed",
+     "stop_cause": "step i1_train failed: out of memory",
+     "stop_reason": ""
+    },
+    "schema_version": 1,
+    "settings": {
+     "deployment": {
+      "device": "jetson-agx-orin",
+      "precision": "int8",
+      "runtime": "trt"
+     },
+     "epochs": 3,
+     "iterations": 2,
+     "selection_policy": {
+      "embedding_space": "fixture-v1",
+      "max_samples": 200,
+      "similarity_threshold": 0.5,
+      "top_k": 5
+     }
+    },
+    "steps": [
+     {
+      "id": "baseline",
+      "state": "completed",
+      "step": "evaluate"
+     }
+    ],
+    "workflow": "deft_mining"
+   },
+   "name": "a_run_that_did_not_succeed_failed_with_reason"
+  },
+  {
+   "expected": {
+    "no_result": "failed"
+   },
+   "input": {
+    "decisions": [],
+    "documents": {},
+    "gear": "data_gear",
+    "kpi": {
+     "objectives": [
+      {
+       "metric": "retrieval_map"
+      }
+     ]
+    },
+    "results": {
+     "baseline": {
+      "assets": [],
+      "metrics": {
+       "recall_at_1": 0.3,
+       "recall_at_5": 0.5,
+       "retrieval_map": 0.4
+      },
+      "predictions": {
+       "schema": "json.v1",
+       "sha256": "7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f",
+       "uri": "file:///site/gears/runner/objects/7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f"
+      },
+      "protocol": "khai-retrieval-cosine-map.v1",
+      "provenance": {
+       "binding_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "checkpoint": {
+        "schema": "model-checkpoint",
+        "sha256": "89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6",
+        "uri": "file:///site/gears/runner/objects/89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6"
+       },
+       "dataset": {
+        "schema": "khai.dataset.v1",
+        "sha256": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+        "uri": "file:///objects/proxy"
+       },
+       "dataset_role": "proxy"
+      },
+      "schema_version": 1
+     }
+    },
+    "run": {
+     "status": "failed",
+     "stop_cause": "",
+     "stop_reason": ""
+    },
+    "schema_version": 1,
+    "settings": {
+     "deployment": {
+      "device": "jetson-agx-orin",
+      "precision": "int8",
+      "runtime": "trt"
+     },
+     "epochs": 3,
+     "iterations": 2,
+     "selection_policy": {
+      "embedding_space": "fixture-v1",
+      "max_samples": 200,
+      "similarity_threshold": 0.5,
+      "top_k": 5
+     }
+    },
+    "steps": [
+     {
+      "id": "baseline",
+      "state": "completed",
+      "step": "evaluate"
+     }
+    ],
+    "workflow": "deft_mining"
+   },
+   "name": "a_run_that_did_not_succeed_failed_no_reason"
+  },
+  {
+   "expected": {
+    "no_result": "failed"
+   },
+   "input": {
+    "decisions": [],
+    "documents": {},
+    "gear": "data_gear",
+    "kpi": {
+     "objectives": [
+      {
+       "metric": "retrieval_map"
+      }
+     ]
+    },
+    "results": {
+     "baseline": {
+      "assets": [],
+      "metrics": {
+       "recall_at_1": 0.3,
+       "recall_at_5": 0.5,
+       "retrieval_map": 0.4
+      },
+      "predictions": {
+       "schema": "json.v1",
+       "sha256": "7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f",
+       "uri": "file:///site/gears/runner/objects/7e8082bbd3a36c5ef9b56888f163787f2e8aeee989638fc9b84c59e170a4830f"
+      },
+      "protocol": "khai-retrieval-cosine-map.v1",
+      "provenance": {
+       "binding_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "checkpoint": {
+        "schema": "model-checkpoint",
+        "sha256": "89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6",
+        "uri": "file:///site/gears/runner/objects/89ada3638124363835287bd41587269c8c391fb3f970b6cea982d926b777d0e6"
+       },
+       "dataset": {
+        "schema": "khai.dataset.v1",
+        "sha256": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+        "uri": "file:///objects/proxy"
+       },
+       "dataset_role": "proxy"
+      },
+      "schema_version": 1
+     }
+    },
+    "run": {
+     "status": "failed",
+     "stop_cause": "",
+     "stop_reason": ""
+    },
+    "schema_version": 1,
+    "settings": {
+     "deployment": {
+      "device": "jetson-agx-orin",
+      "precision": "int8",
+      "runtime": "trt"
+     },
+     "epochs": 3,
+     "iterations": 2,
+     "selection_policy": {
+      "embedding_space": "fixture-v1",
+      "max_samples": 200,
+      "similarity_threshold": 0.5,
+      "top_k": 5
+     }
+    },
+    "steps": [
+     {
+      "id": "baseline",
+      "state": "completed",
+      "step": "evaluate"
+     }
+    ],
+    "workflow": "deft_mining"
+   },
+   "name": "a_run_that_did_not_succeed_needs_recovery_no_reason"
+  }
+ ]
+}

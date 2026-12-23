@@ -1,0 +1,182 @@
+{
+  "built": true,
+  "defaults": {
+    "api_key_env": "NVIDIA_API_KEY",
+    "attribute_prior_strength": 0.0,
+    "base_url": "https://inference-api.nvidia.com/v1",
+    "candidate_groups": 30,
+    "excluded_attributes": [],
+    "image_side": 512,
+    "max_calls": 800,
+    "max_groups_per_attribute": 0,
+    "max_output_tokens": 1024,
+    "min_confirm": 0.2,
+    "minimum_support": 20,
+    "model": "azure/openai/gpt-6-astra",
+    "prior_strength": 5.0,
+    "rows_per_group": 256,
+    "samples_per_group": 20,
+    "selection": "budget",
+    "target_rows": 4096,
+    "timeout_s": 180.0,
+    "verify": true,
+    "weak_group_count": 4,
+    "workers": 8
+  },
+  "operation": "analyze",
+  "schema": {
+    "additionalProperties": false,
+    "description": "Attribute-group failures (a query asks for ``attribute=value`` and its top-1 image lacks it), ranked by impact and\nverified by a VLM (Astra) on sampled failures, so metadata noise does not rank as a failure.",
+    "properties": {
+      "api_key_env": {
+        "minLength": 1,
+        "title": "Api Key Env",
+        "type": "string"
+      },
+      "attribute_prior_strength": {
+        "minimum": 0,
+        "title": "Attribute Prior Strength",
+        "type": "number"
+      },
+      "base_url": {
+        "minLength": 1,
+        "title": "Base Url",
+        "type": "string"
+      },
+      "candidate_groups": {
+        "minimum": 1,
+        "title": "Candidate Groups",
+        "type": "integer"
+      },
+      "excluded_attributes": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": "Excluded Attributes",
+        "type": "array"
+      },
+      "image_side": {
+        "minimum": 1,
+        "title": "Image Side",
+        "type": "integer"
+      },
+      "max_calls": {
+        "minimum": 1,
+        "title": "Max Calls",
+        "type": "integer"
+      },
+      "max_groups_per_attribute": {
+        "minimum": 0,
+        "title": "Max Groups Per Attribute",
+        "type": "integer"
+      },
+      "max_output_tokens": {
+        "minimum": 1,
+        "title": "Max Output Tokens",
+        "type": "integer"
+      },
+      "min_confirm": {
+        "maximum": 1,
+        "minimum": 0,
+        "title": "Min Confirm",
+        "type": "number"
+      },
+      "minimum_support": {
+        "minimum": 1,
+        "title": "Minimum Support",
+        "type": "integer"
+      },
+      "model": {
+        "minLength": 1,
+        "title": "Model",
+        "type": "string"
+      },
+      "prior_strength": {
+        "minimum": 0,
+        "title": "Prior Strength",
+        "type": "number"
+      },
+      "rows_per_group": {
+        "minimum": 1,
+        "title": "Rows Per Group",
+        "type": "integer"
+      },
+      "samples_per_group": {
+        "minimum": 1,
+        "title": "Samples Per Group",
+        "type": "integer"
+      },
+      "selection": {
+        "enum": [
+          "budget",
+          "topk"
+        ],
+        "title": "Selection",
+        "type": "string"
+      },
+      "target_rows": {
+        "minimum": 1,
+        "title": "Target Rows",
+        "type": "integer"
+      },
+      "timeout_s": {
+        "exclusiveMinimum": 0,
+        "title": "Timeout S",
+        "type": "number"
+      },
+      "verify": {
+        "title": "Verify",
+        "type": "boolean"
+      },
+      "vocab_dir": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Vocab Dir"
+      },
+      "weak_group_count": {
+        "minimum": 1,
+        "title": "Weak Group Count",
+        "type": "integer"
+      },
+      "workers": {
+        "minimum": 1,
+        "title": "Workers",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "selection",
+      "minimum_support",
+      "weak_group_count",
+      "target_rows",
+      "rows_per_group",
+      "candidate_groups",
+      "samples_per_group",
+      "min_confirm",
+      "prior_strength",
+      "attribute_prior_strength",
+      "max_groups_per_attribute",
+      "excluded_attributes",
+      "verify",
+      "max_calls",
+      "workers",
+      "model",
+      "base_url",
+      "api_key_env",
+      "max_output_tokens",
+      "timeout_s",
+      "image_side"
+    ],
+    "title": "AstraAttribute",
+    "type": "object"
+  }
+}

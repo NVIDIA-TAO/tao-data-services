@@ -10,19 +10,21 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from heapq import nsmallest
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
-from khai.core.cv.schema.methods.mining import HybridMiningParams
-from khai.core.cv.schema.mining import Match, MatchReason, MiningResult, identity
-from khai.core.cv.vocab import Hook, Method
+from khai.core.cv.api import identity
+from khai.core.cv.api import Hook
+from khai.op.api import MiningBatch, MiningSample, eligible_ids
+from khai.op.api import register
+from khai.op.api import unit
 
-from khai.op.registry import register
-from khai_data_services.ops.methods.mining.base import MiningBatch, MiningMethod, MiningSample
+from khai_data_services.contracts import Match, MatchReason, MiningResult
+from khai_data_services.ops.methods.mining.base import MiningMethod
 from khai_data_services.ops.methods.mining.knn_embedding import cosine_blocks
+from khai_data_services.ops.methods.mining.params import HybridMiningParams
 from khai_data_services.ops.methods.mining.uncertainty import select_uncertain
-from khai_data_services.ops.methods.mining.utils import cosine_scores, eligible_ids
-from khai.op.vectors import unit
+from khai_data_services.ops.methods.mining.utils import cosine_scores
 
 
 class RejectionReason(str, Enum):
@@ -106,8 +108,11 @@ class HybridSelection:
         self.uncertainty = self.validate_evidence()
         self.candidates = {query_id: QueryCandidates() for query_id in self.queries}
         # None: no limit (retrieval only; the params refuse exploration without a budget)
-        self.retrieval_budget = (math.inf if policy.max_samples is None
-                                 else policy.max_samples - math.ceil(policy.max_samples * policy.exploration_fraction))
+        self.retrieval_budget = (
+            math.inf
+            if policy.max_samples is None
+            else policy.max_samples - math.ceil(policy.max_samples * policy.exploration_fraction)
+        )
         self.radii: list[float] = []
         self.matches: list[Match] = []
         self.used_ids: set[str] = set()
@@ -157,7 +162,7 @@ class HybridSelection:
             block = slice(start, start + len(ids))
             self.max_query_similarity[block] = np.maximum(self.max_query_similarity[block], scores)
             if self.retrieval_budget == 0:
-                continue  # Only novelty and duplicate checks need these scores in an exploration-only stage.
+                continue  # only novelty and duplicate checks need these scores in an exploration-only stage
             neighbors = [
                 Neighbor(sample_id=sample_id, similarity=float(score))
                 for sample_id, score in zip(ids, scores, strict=True)
@@ -328,7 +333,8 @@ class HybridSelection:
             "embedding_space": self.batch.embedding_space,
             "prediction_model_id": self.batch.prediction_model_id,
             "evidence_context_id": self.batch.evidence_context_id,
-            "underfilled": self.policy.max_samples is not None and len(self.matches) < self.policy.max_samples,
+            "underfilled": self.policy.max_samples is not None
+            and len(self.matches) < self.policy.max_samples,
             "limitation": "Uncertainty prioritizes inspection; it does not establish a hidden failure or training gain.",
         }
         evidence = {
@@ -339,14 +345,29 @@ class HybridSelection:
         return MiningResult(matches=tuple(self.matches), summary=summary, evidence=evidence)
 
 
-@register(Method.HYBRID_MINING)
+@register("hybrid_mining")
 class HybridMining(MiningMethod):
     """Failure-neighbor retrieval and pool-wide uncertainty under one selection budget."""
 
+    params_model = HybridMiningParams
+    defaults: ClassVar[dict] = {
+        "max_samples": None,
+        "neighbors_per_query": 25,
+        "candidate_multiplier": 10,
+        "min_similarity": 0.8,
+        "hard_min_similarity": 0.6,
+        "similarity_step": 0.05,
+        "duplicate_similarity": 0.995,
+        "exploration_fraction": 0.0,
+        "diversity_weight": 0.2,
+        "chunk_size": 256,
+    }
     requires = (Hook.EMBED_ONE,)
 
     def run(self, request: Mapping[str, Any], context: Any) -> dict[str, Any]:
-        """Select a prepared MiningBatch; context may provide a cancellation check."""
+        """Select a prepared MiningBatch: one a scorer built in memory, or one read from mining scores
+        (``khai.op.mining.read_scores``); context may provide a cancellation check.
+        """
         batch = request.get("batch")
         if not isinstance(batch, MiningBatch):
             raise ValueError("hybrid_mining requires a prepared MiningBatch with explicit evidence identities")

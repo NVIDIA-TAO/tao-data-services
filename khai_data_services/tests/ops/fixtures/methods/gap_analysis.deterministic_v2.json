@@ -1,0 +1,52 @@
+{
+  "built": true,
+  "defaults": {
+    "evidence_depth": 20,
+    "gap_fraction": 0.25,
+    "max_gap_queries": 10000
+  },
+  "operation": "analyze",
+  "schema": {
+    "additionalProperties": false,
+    "description": "The lowest-AP tuning queries of each dataset and difficulty, each with the attribute confusion its\nranking shows (a retrieved image above the weakest relevant one that has another value of an attribute\nthe query asks for).",
+    "properties": {
+      "evidence_depth": {
+        "minimum": 1,
+        "title": "Evidence Depth",
+        "type": "integer"
+      },
+      "gap_fraction": {
+        "exclusiveMinimum": 0,
+        "maximum": 1,
+        "minimum": 0,
+        "title": "Gap Fraction",
+        "type": "number"
+      },
+      "max_gap_queries": {
+        "minimum": 1,
+        "title": "Max Gap Queries",
+        "type": "integer"
+      },
+      "vocab_dir": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Vocab Dir"
+      }
+    },
+    "required": [
+      "gap_fraction",
+      "max_gap_queries",
+      "evidence_depth"
+    ],
+    "title": "DeterministicV2",
+    "type": "object"
+  }
+}

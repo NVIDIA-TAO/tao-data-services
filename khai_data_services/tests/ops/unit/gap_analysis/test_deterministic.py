@@ -4,7 +4,6 @@
 import unittest
 from unittest import mock
 
-from khai.core.cv import defaults
 from khai_data_services.ops.methods.gap_analysis.deterministic import groups, keywords
 from khai_data_services.ops.methods.gap_analysis.deterministic.task_metrics import TaskMetrics
 
@@ -119,7 +118,7 @@ class GroupTests(unittest.TestCase):
 # A Job's gap_analysis.task_metrics params are those of the core schema (minimum_support, hardness_threshold), which has
 # no field for the deterministic knobs: the registry refuses them as params, and the method takes them from
 # groups.DEFAULTS. So the method tests build it with the Job's default params and set the knobs there.
-JOB_PARAMS = defaults.method_params("gap_analysis", "task_metrics")
+JOB_PARAMS = dict(TaskMetrics.defaults)
 KNOBS = {"min_num_queries": 5, "weak_attribute_topk": 2}
 
 

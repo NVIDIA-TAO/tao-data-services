@@ -2,24 +2,26 @@
 # SPDX-License-Identifier: Apache-2.0
 """Nearest pool neighbours of the failing proxy samples in an embedding space: exact cosine top-k per query, stable
 ID tie breaks, each matched candidate kept for its most similar query. Samples that share a vector (the rows of one
-image) are scored once, all queries against a block of pool vectors in one matrix product, on the Job's device.
+image) are scored once, all queries against a block of pool vectors in one matrix product on the CPU (numpy; the
+data container is torch-free).
 
-Params (khai ``schema/methods/mining.py``; values: the Job's ``options.methods.mining.params``, resolved by the
-host from ``khai.core.cv.defaults`` ``methods.mining.knn_embedding`` and the plan's policy): ``top_k``, ``max_samples``,
+Params (``ops/methods/mining/params.py``; values: the Job's ``options.methods.mining.params``, resolved by the
+host from the method's declared ``defaults`` and the plan's policy): ``top_k``, ``max_samples``,
 ``similarity_threshold``, ``chunk_size``.
 """
 import hashlib
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
+from khai.core.cv.api import Hook
+from khai.op.api import register
 
-from khai.core.cv.vocab import Device, Hook, Method
-from khai.op.registry import register
+from khai_data_services.ops.methods.mining import params
 from khai_data_services.ops.methods.mining.base import MiningMethod
 from khai_data_services.ops.methods.mining.utils import cosine_scores
 
-NAME = Method.KNN_EMBEDDING
+NAME = "knn_embedding"
 NEAR = 1e-12   # block scores may differ from cosine_scores in the last bits; pairs this close below a cut-off are re-scored
 LOWEST = -2.0  # below any cosine
 
@@ -28,16 +30,15 @@ LOWEST = -2.0  # below any cosine
 class KnnEmbedding(MiningMethod):
     """Nearest pool neighbours of the failures in an embedding space."""
 
+    params_model = params.KnnEmbedding
+    defaults: ClassVar[dict] = {"top_k": 25, "max_samples": None, "similarity_threshold": -1.0, "chunk_size": 512}
     requires = (Hook.EMBED_ONE,)
 
     def run(self, request: Mapping[str, Any], context: Any) -> dict[str, Any]:
-        """``request``: ``queries`` and ``candidates`` (sample id → unit vector) and the ``device`` to score on (the
-        Job's; None: the CPU). Returns ``{"matches": [...]}``.
-        """
-        return {"matches": self.select(request["queries"], request["candidates"], request.get("device"))}
+        """``request``: ``queries`` and ``candidates`` (sample id → unit vector). Returns ``{"matches": [...]}``."""
+        return {"matches": self.select(request["queries"], request["candidates"])}
 
-    def select(self, queries: Mapping[str, np.ndarray], candidates: Mapping[str, np.ndarray],
-               device: str | None = None) -> list[dict[str, Any]]:
+    def select(self, queries: Mapping[str, np.ndarray], candidates: Mapping[str, np.ndarray]) -> list[dict[str, Any]]:
         """At most ``max_samples`` (None: every) matches ``{sample_id, similarity, query_sample_id}``, most similar
         first; raises ValueError when the vectors differ in dimension.
         """
@@ -49,7 +50,7 @@ class KnnEmbedding(MiningMethod):
         query_vectors, query_ids = grouped(queries)
         pool_vectors, pool_ids = grouped(candidates)
         top = {key: [] for key in sorted(queries)}
-        for query, vector in Blocks.on(device, query_vectors, pool_vectors, chunk).nearest(top_k, threshold):
+        for query, vector in Blocks(query_vectors, pool_vectors, chunk).nearest(top_k, threshold):
             score = float(cosine_scores(pool_vectors[vector:vector + 1], query_vectors[query])[0])
             if score >= threshold:
                 hits = [(score, key) for key in pool_ids[vector]]
@@ -112,19 +113,12 @@ def grouped(vectors: Mapping[str, np.ndarray]) -> tuple[np.ndarray, list[list[st
 
 class Blocks:
     """Every query's scores against each block of pool vectors, one matrix product per block, in float64 on the CPU
-    (numpy); ``on`` gives the torch version for a CUDA device.
+    (numpy).
     """
 
     def __init__(self, queries: np.ndarray, pool: np.ndarray, chunk: int):
         """``queries`` and ``pool``: unit vectors, one per row; ``chunk``: pool vectors per block."""
         self.queries, self.pool, self.chunk = self._matrix(queries), self._matrix(pool), chunk
-
-    @staticmethod
-    def on(device: str | None, queries: np.ndarray, pool: np.ndarray, chunk: int) -> "Blocks":
-        """The blocks on ``device`` (``cuda``, ``cuda:<n>``; None or ``cpu``: the CPU)."""
-        if device is None or device == Device.CPU:
-            return Blocks(queries, pool, chunk)
-        return TorchBlocks(queries, pool, chunk, device)
 
     def _matrix(self, values: np.ndarray) -> Any:
         return values
@@ -163,35 +157,3 @@ class Blocks:
 
     def _nonzero(self, mask: Any) -> tuple[Any, Any]:
         return np.nonzero(mask)
-
-
-class TorchBlocks(Blocks):
-    """The blocks on a CUDA device (torch, float64)."""
-
-    def __init__(self, queries: np.ndarray, pool: np.ndarray, chunk: int, device: str):
-        """As ``Blocks``, with the matrices on ``device``."""
-        import torch  # pylint: disable=import-outside-toplevel  # only in images whose packs run on CUDA
-
-        self.torch, self.device = torch, torch.device(device)
-        super().__init__(queries, pool, chunk)
-
-    def _matrix(self, values: np.ndarray) -> Any:
-        return self.torch.as_tensor(values, device=self.device)
-
-    def _lowest(self, rows: int, k: int) -> Any:
-        return self.torch.full((rows, k), LOWEST, dtype=self.torch.float64, device=self.device)
-
-    def _join(self, best: Any, scores: Any) -> Any:
-        return self.torch.cat((best, scores), dim=1)
-
-    def _top(self, scores: Any, k: int) -> Any:
-        return scores.topk(k, dim=1).values
-
-    def _smallest(self, best: Any) -> Any:
-        return best.min(dim=1).values
-
-    def _maximum(self, values: Any, floor: float) -> Any:
-        return values.clamp(min=floor)
-
-    def _nonzero(self, mask: Any) -> tuple[Any, Any]:
-        return self.torch.nonzero(mask, as_tuple=True)

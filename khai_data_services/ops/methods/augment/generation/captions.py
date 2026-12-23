@@ -15,12 +15,16 @@ it mentions (``WILDCARD`` elsewhere). Attributes whose label is ``None`` (not co
 """
 
 import random
-from typing import Dict, List, Optional, Set, Tuple
 
-from khai_data_services.ops.methods.augment.generation.vocab import WILDCARD, Vocab, display, norm
+from khai_data_services.ops.methods.augment.generation.vocab import (
+    WILDCARD,
+    Vocab,
+    display,
+    norm,
+)
 
 LIST_SHARE = 0.66
-Part = Tuple[str, Set[str]]
+Part = tuple[str, set[str]]
 
 
 def article(phrase: str) -> str:
@@ -30,7 +34,7 @@ def article(phrase: str) -> str:
     return ("an " if phrase[0] in "aeiou" else "a ") + phrase
 
 
-def _garment(values: Dict[str, Optional[str]], color_attr: str, type_attr: str) -> Optional[Part]:
+def _garment(values: dict[str, str | None], color_attr: str, type_attr: str) -> Part | None:
     """('red hoodie', {attrs used}) or None when the garment type is unknown or not visible."""
     kind = values.get(type_attr)
     if kind is None or norm(kind) == "not visible":
@@ -44,14 +48,14 @@ def _garment(values: Dict[str, Optional[str]], color_attr: str, type_attr: str) 
     return words, used
 
 
-def _shoes(values: Dict[str, Optional[str]]) -> Optional[Part]:
+def _shoes(values: dict[str, str | None]) -> Part | None:
     kind = values.get("shoe type")
     if kind is not None and norm(kind) == "barefoot":
         return "barefoot", {"shoe type"}
     return _garment(values, "shoe color", "shoe type")
 
 
-def _sentence(parts: List[str], rng: random.Random, barefoot: bool) -> str:
+def _sentence(parts: list[str], rng: random.Random, barefoot: bool) -> str:
     items = [article(p) for p in parts if p != "barefoot"]
     if len(items) > 2:
         body = ", ".join(items[:-1]) + ", and " + items[-1]
@@ -62,8 +66,8 @@ def _sentence(parts: List[str], rng: random.Random, barefoot: bool) -> str:
     return text + (" who is barefoot" if barefoot else "")
 
 
-def compose(vocab: Vocab, values: Dict[str, Optional[str]], accessories: List[str], target: str,
-            rng: random.Random) -> List[dict]:
+def compose(vocab: Vocab, values: dict[str, str | None], accessories: list[str], target: str,
+            rng: random.Random) -> list[dict]:
     """Three caption records ``{query_type, caption, text_attr_values, text_accessories}`` for one image."""
     top = _garment(values, "top outer color", "top outer type")
     bottom = _garment(values, "bottom color", "bottom type")

@@ -16,15 +16,29 @@ Job param; the endpoints are checked against the Job's allowlist, and images lea
 """
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
-from khai.core.cv.vocab import Method
-from khai.op.registry import register
+from khai.op.api import register
+
+from khai_data_services.ops.methods.augment import params
 from khai_data_services.ops.methods.augment.base import AugmentMethod
-from khai_data_services.ops.methods.augment.generation.clients import Editor, Endpoint, Generator, Verifier
+from khai_data_services.ops.methods.augment.generation.clients import (
+    Editor,
+    Endpoint,
+    Generator,
+    Verifier,
+)
 from khai_data_services.ops.methods.augment.generation.engine import Engine
-from khai_data_services.ops.methods.augment.generation.export import MANIFEST, write_dataset, write_report
-from khai_data_services.ops.methods.augment.generation.policy import PlanRejected, Policy, PolicyConfig
+from khai_data_services.ops.methods.augment.generation.export import (
+    MANIFEST,
+    write_dataset,
+    write_report,
+)
+from khai_data_services.ops.methods.augment.generation.policy import (
+    PlanRejected,
+    Policy,
+    PolicyConfig,
+)
 from khai_data_services.ops.methods.augment.generation.pool import build_pool
 from khai_data_services.ops.methods.augment.generation.vocab import Vocab
 
@@ -49,14 +63,24 @@ def plan_from_report(report: Mapping[str, Any], vocab: Vocab, max_targets: int, 
     return {"plan_id": report.get("model"), "targets": targets}, notes
 
 
-@register(Method.GUIDED_AUGMENT)
+@register("guided_augment")
 class GuidedAugment(AugmentMethod):
     """Mining & augmentation: new samples for the weak attribute groups, by editing real crops or generating people."""
+
+    params_model = params.GuidedAugment
+    defaults: ClassVar[dict] = {"policy": "fix", "seed": 1, "workers": 16, "verify": "endpoint", "vary_person": True,
+                              "outfit_from_pool": True, "garment_cues": True, "min_pool_height": 120,
+                              "min_color_share": 0.01, "max_targets": 5, "samples_per_target": 200,
+                              "max_samples_per_target": 20000, "edit_urls": [], "generate_urls": [], "verify_urls": [],
+                              "allowed_hosts": [], "edit_token_env": "DATAGEN_EDIT_TOKEN",
+                              "generate_token_env": "DATAGEN_GENERATE_TOKEN", "verify_token_env": "DATAGEN_VERIFY_TOKEN",
+                              "allow_image_egress": False, "generate_steps": 9, "generate_guidance": 0.0,
+                              "generate_size": "576x1024", "timeout_s": 900.0, "retries": 3}
 
     def _clients(self) -> tuple[Editor, Generator, Verifier]:
         """The three clients, their endpoints checked against the Job's allowlist."""
         p = self.params
-        endpoint = lambda urls, env, what: Endpoint.checked(urls, env, p["allowed_hosts"], what)   # noqa: E731
+        endpoint = lambda urls, env, what: Endpoint.checked(urls, env, p["allowed_hosts"], what)
         common = (p["timeout_s"], p["retries"], p["allow_image_egress"])
         return (Editor(endpoint(p["edit_urls"], p["edit_token_env"], "editor"), *common),
                 Generator(endpoint(p["generate_urls"], p["generate_token_env"], "generator"), *common, p["generate_steps"],
@@ -66,7 +90,7 @@ class GuidedAugment(AugmentMethod):
     def run(self, request: Mapping[str, Any], context: Any) -> dict[str, Any]:
         """Make the samples of the plan; returns ``{"dataset": {"manifest", "images"}, "report", "status", "rows", "kept"}``."""
         p = self.params
-        vocab = Vocab.from_dir(request["vocab_dir"])
+        vocab = Vocab.from_dir(p.get("vocab_dir") or request["vocab_dir"])
         output = Path(request["output"])
         output.mkdir(parents=True, exist_ok=True)
         protected = set(request.get("protected_identities") or ())

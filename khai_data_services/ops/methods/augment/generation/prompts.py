@@ -13,7 +13,6 @@ All wording was chosen on measured runs (2026-11-13, 120 paired requests per set
 """
 
 import random
-from typing import Dict
 
 from khai_data_services.ops.methods.augment.generation.vocab import display, norm
 
@@ -72,7 +71,7 @@ def person_description(rng: random.Random) -> str:
             f"with {p['hair']}, {p['motion']}.")
 
 
-def generation_prompt(values: Dict[str, str], person: str = "", cues: bool = True) -> str:
+def generation_prompt(values: dict[str, str], person: str = "", cues: bool = True) -> str:
     """Text-to-image prompt naming all 7 attributes (rule B)."""
     view = VIEW[norm(values["viewpoint"])]
     top_color = display(values["top outer color"])
@@ -87,7 +86,7 @@ def generation_prompt(values: Dict[str, str], person: str = "", cues: bool = Tru
     return " ".join(text.split())
 
 
-def edit_prompt(attr: str, requested: Dict[str, str], source: Dict[str, str], cues: bool = True) -> str:
+def edit_prompt(attr: str, requested: dict[str, str], source: dict[str, str], cues: bool = True) -> str:
     """One-attribute edit instruction (rule A): only ``attr`` differs between ``source`` and ``requested``."""
     if attr == "bottom type":
         new = f"{display(requested['bottom color'])} {phrase(requested[attr], cues)}"
@@ -104,7 +103,7 @@ def edit_prompt(attr: str, requested: Dict[str, str], source: Dict[str, str], cu
     raise ValueError(f"no edit prompt for {attr!r}")
 
 
-def fix_shoes(values: Dict[str, str], rng: random.Random) -> None:
+def fix_shoes(values: dict[str, str], rng: random.Random) -> None:
     """Barefoot means shoe color 'none'; real shoes need a real color (in place)."""
     if norm(values["shoe type"]) == "barefoot":
         values["shoe color"] = "none"

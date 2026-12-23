@@ -1,14 +1,17 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 """Gap analyzer for detection.grounding.v1: wrong presence decisions and wrong top boxes."""
-from typing import Any
+from typing import Any, ClassVar
+
+from khai.op.api import Record
 
 from khai_data_services.ops.components.gap_analyzer import GapAnalyzer, Sample
-from khai.op.tasks.base import task_profile_of
-from khai.op.tasks.common import Record
-from khai_data_services.ops.tasks.segmentation.referring.gap_analyzer import expression_length
+from khai_data_services.ops.tasks.segmentation.referring.gap_analyzer import (
+    expression_length,
+)
+from khai_data_services.ops.tasks.settings import analyzer_settings
 
-GAP = task_profile_of(__name__).gap_analysis   # khai catalog: failure kinds, options, slices, version
+GAP = analyzer_settings(__file__)
 
 
 class GroundingGapAnalyzer(GapAnalyzer):
@@ -23,7 +26,7 @@ class GroundingGapAnalyzer(GapAnalyzer):
 
     version = GAP.version
     failure_kinds = tuple(GAP.failure_kinds)
-    default_options = dict(GAP.options)
+    default_options: ClassVar[dict[str, object]] = dict(GAP.options)
 
     def observations(self, sample: Sample, options: Record) -> list[tuple[str, float, dict[str, Any]]]:
         """``grounding.false_presence`` of an expression without a target, else ``grounding.false_absence`` and

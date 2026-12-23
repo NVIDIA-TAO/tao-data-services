@@ -4,7 +4,7 @@
 
 Methods (one file each, registered by name):
 
-* ``guided_augment``  Generative augmentations chosen from the root-cause findings.  (skeleton)
+* ``guided_augment``  New training samples for the weak attribute groups, by editing real crops or generating people.
 """
 from khai_data_services.ops.methods.augment.base import AugmentMethod
 from khai_data_services.ops.methods.augment.guided_augment import GuidedAugment

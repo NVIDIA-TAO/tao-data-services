@@ -1,0 +1,11 @@
+# Analyzer settings moved verbatim in value from the shared task profile.
+failure_kinds:
+- semantic.low_iou
+- semantic.missed_class
+- semantic.class_confusion
+- semantic.spurious_class
+version: 1.1.0
+options:
+  minimum_iou: 0.5
+  minimum_confusion: 0.25
+  max_spurious_fraction: 0.01

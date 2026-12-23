@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from khai_data_services.ops.tmm import search_device
+from .search import search_device
 
 from .index import PasPoolIndex, integer
 from .selection import query_id, select_gap_queries, select_pas_pairs

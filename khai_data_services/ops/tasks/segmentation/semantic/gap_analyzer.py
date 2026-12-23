@@ -1,13 +1,15 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 """Gap analyzer for segmentation.semantic.v1: which pixels and classes the model gets wrong, and how."""
-from typing import Any
+from typing import Any, ClassVar
+
+from khai.op.api import Record
 
 from khai_data_services.ops.components.gap_analyzer import GapAnalyzer, Sample
-from khai.op.tasks.base import task_profile_of
-from khai.op.tasks.common import Record, fraction
+from khai_data_services.ops.tasks.common import fraction
+from khai_data_services.ops.tasks.settings import analyzer_settings
 
-GAP = task_profile_of(__name__).gap_analysis   # khai catalog: failure kinds, options, slices, version
+GAP = analyzer_settings(__file__)
 
 
 class SemanticIoUGapAnalyzer(GapAnalyzer):
@@ -25,7 +27,7 @@ class SemanticIoUGapAnalyzer(GapAnalyzer):
 
     version = GAP.version
     failure_kinds = tuple(GAP.failure_kinds)
-    default_options = dict(GAP.options)
+    default_options: ClassVar[dict[str, object]] = dict(GAP.options)
 
     def confusions(self, measurement: Record, options: Record) -> dict[str, float]:
         """``{"<target>-><predicted>": share of the target class's pixels}`` for shares at least ``minimum_confusion``."""

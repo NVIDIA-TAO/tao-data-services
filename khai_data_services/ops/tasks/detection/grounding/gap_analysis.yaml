@@ -1,0 +1,8 @@
+# Analyzer settings moved verbatim in value from the shared task profile.
+failure_kinds:
+- grounding.false_presence
+- grounding.false_absence
+- grounding.wrong_box
+version: 1.1.0
+options:
+  minimum_iou: 0.5

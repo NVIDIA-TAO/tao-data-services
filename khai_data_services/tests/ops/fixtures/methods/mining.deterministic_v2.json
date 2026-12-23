@@ -1,0 +1,50 @@
+{
+  "built": true,
+  "defaults": {
+    "max_samples": null,
+    "neighbors_per_query": 25
+  },
+  "operation": "mine",
+  "schema": {
+    "additionalProperties": false,
+    "description": "Pool pairs for each ``deterministic_v2`` gap's confusion, with the query's other attributes unchanged:\npositive ones (the asked value) and contrast ones (the confused value), nearest by caption.",
+    "properties": {
+      "max_samples": {
+        "anyOf": [
+          {
+            "minimum": 1,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Max Samples"
+      },
+      "neighbors_per_query": {
+        "minimum": 2,
+        "title": "Neighbors Per Query",
+        "type": "integer"
+      },
+      "vocab_dir": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Vocab Dir"
+      }
+    },
+    "required": [
+      "neighbors_per_query"
+    ],
+    "title": "MiningDeterministicV2",
+    "type": "object"
+  }
+}

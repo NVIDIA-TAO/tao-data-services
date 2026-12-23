@@ -1,0 +1,9 @@
+# Analyzer settings moved verbatim in value from the shared task profile.
+version: "1.0.0"
+failure_kinds:
+- depth.high_abs_rel
+- depth.low_delta1
+- depth.invalid_prediction
+options:
+  max_abs_rel: 0.1
+  minimum_delta1: 0.9

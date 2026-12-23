@@ -5,6 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from typing import ClassVar
 from unittest import mock
 
 from khai.op import tasks
@@ -44,10 +45,6 @@ class TaskAnalyzerTests(unittest.TestCase):
                 self.analyze(request)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 SNAPSHOT_REF = {"uri": "file:///fixture", "sha256": "a" * 64, "schema": "fixture.v1"}
 # Gallery images by name: their (top, shoes) attribute ids and their bytes.
 GALLERY = {"g-red": ((0, 0), b"red top, black shoes"), "g-blue": ((1, 0), b"blue top, black shoes")}
@@ -56,7 +53,7 @@ GALLERY = {"g-red": ((0, 0), b"red top, black shoes"), "g-blue": ((1, 0), b"blue
 class FakeVlm:
     """Stands in for the Astra client: confirms every claimed violation and records the image files it was shown."""
 
-    shown = []
+    shown: ClassVar[list] = []
 
     def __init__(self, params, cache_path=None, seed_cache=None, api_key=None):
         self.calls_made = self.cache_hits = 0
@@ -64,7 +61,7 @@ class FakeVlm:
     def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id):
         FakeVlm.shown.append((Path(reference_image).read_bytes(), Path(retrieved_image).read_bytes()))
         self.calls_made += 1
-        return [{"a": True, "b": False} for _ in claims]
+        return [{"a": True, "b": False, "reason": "", "issue": "clear"} for _ in claims]
 
 
 class AstraAnalyzerTests(unittest.TestCase):
@@ -117,10 +114,10 @@ class AstraAnalyzerTests(unittest.TestCase):
         if snapshot is not None:
             context["snapshot"] = snapshot
         return {"schema_version": 1, "task_profile": "embedding.retrieval.v1", "records": records,
-                "options": {"vocab_dir": str(self.vocab)}, "context": context}
+                "options": {}, "context": context}
 
     def analyze(self, request, **params):
-        astra = {"minimum_support": 2, "verify": True, **params}
+        astra = {"minimum_support": 2, "verify": True, "vocab_dir": str(self.vocab), **params}
         values = resolved({"methods": {"gap_analysis": {"default": "astra_attribute", "astra_attribute": astra}}})
         workspace = self.root / "workspace"
         workspace.mkdir(exist_ok=True)
@@ -148,8 +145,12 @@ class AstraAnalyzerTests(unittest.TestCase):
         snapshot, records = self.dataset()
         unranked = [{**r, "measurement": {k: v for k, v in r["measurement"].items() if k not in ("top_ids", "gt_ids")}}
                     for r in records]
-        no_vocab = {**self.request(snapshot, records), "options": {}}
-        for request, message in ((self.request(None, records), "snapshot"), (no_vocab, "vocab_dir"),
-                                 (self.request(snapshot, unranked), "trace_depth")):
+        for request, params, message in ((self.request(None, records), {}, "snapshot"),
+                                         (self.request(snapshot, records), {"vocab_dir": None}, "vocab_dir"),
+                                         (self.request(snapshot, unranked), {}, "trace_depth")):
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
-                self.analyze(request)
+                self.analyze(request, **params)
+
+
+if __name__ == "__main__":
+    unittest.main()

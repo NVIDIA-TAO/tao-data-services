@@ -2,22 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """PAS inputs of ``gap_analysis.astra_attribute``: the dataset rows, and each query's ranking.
 
-Rows are either the standard khai manifest rows (``role``, ``sample_id``, ``file_name``, ``caption``, ``text_attr_values`` and
-``image_attr_values`` as attribute ids) or, for the legacy flow, PAS eval pairs. The ranking is the retrieval measurements'
-own ``top_ids`` / ``gt_ids`` (scoring option ``trace_depth``), or, for the legacy flow, a ``pas_per_query.json``.
-
-The legacy PAS evaluation (tao-pytorch ``run_pas_evaluation``) writes one trace record per evaluated query: ``dataset``,
-``query_type``, ``caption``, ``gt`` and ``top`` (image keys ``<dataset>\\t<image_path>``, best first). The eval pairs carry
-attribute *ids* (``text_attr_values`` / ``image_attr_values`` and the accessory id lists); the dataset's
-``attribute_vocab.json`` and ``accessory_vocab.json`` turn them into the labels the method works with. "not visible" is a
-missing value on both sides, as in the evaluation.
+Rows are the standard khai manifest rows (``role``, ``sample_id``, ``file_name``, ``caption``, ``text_attr_values`` and
+``image_attr_values`` as attribute ids). The ranking is the retrieval measurements' own ``top_ids`` / ``gt_ids``
+(scoring option ``trace_depth``). The dataset's ``attribute_vocab.json`` and ``accessory_vocab.json`` turn the
+attribute *ids* into the labels the method works with. "not visible" is a missing value on both sides.
 """
 import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-TRACE_FILE = "pas_per_query.json"
 ACCESSORY = "accessory"
 
 
@@ -51,28 +45,6 @@ class Vocabulary:
         return [str(self.accessories[int(i)]) for i in ids or () if 0 <= int(i) < len(self.accessories)]
 
 
-def image_key(dataset: str, image_path: str) -> str:
-    """The evaluation's image identity (``<dataset>\\t<image_path>``)."""
-    return f"{dataset}\t{str(image_path).replace(chr(92), '/').strip()}"
-
-
-def row_dataset(row: Mapping[str, Any]) -> str:
-    """The row's dataset: its ``dataset`` field, else the folder after ``images`` or ``data`` in its image path."""
-    explicit = str(row.get("dataset") or "").strip()
-    if explicit:
-        return explicit
-    parts = [part for part in str(row.get("image_path") or "").replace("\\", "/").split("/") if part]
-    for marker in ("images", "data"):
-        if marker in parts and parts.index(marker) + 1 < len(parts):
-            return parts[parts.index(marker) + 1].strip()
-    return parts[0] if parts else ""
-
-
-def is_pair(row: Mapping[str, Any]) -> bool:
-    """Whether ``row`` is a legacy PAS eval pair (it names its image by ``unique_name`` or ``image_path``)."""
-    return "unique_name" in row or "image_path" in row
-
-
 def khai_row(row: Mapping[str, Any], vocabulary: Vocabulary) -> dict[str, Any]:
     """A standard khai manifest row in the shape ``astra_attribute`` reads.
 
@@ -96,42 +68,10 @@ def khai_row(row: Mapping[str, Any], vocabulary: Vocabulary) -> dict[str, Any]:
             "requested": requested, "attributes": shown if is_image and row.get("image_attr_values") else {}}
 
 
-def pas_rows(pairs: Sequence[Mapping[str, Any]], vocabulary: Vocabulary) -> list[dict[str, Any]]:
-    """Rows in the shape ``astra_attribute`` reads: ``requested`` and ``attributes`` as labels, ``image_id`` the id the
-    ranking names the image by, ``file_name`` the image file and a unique ``sample_id``. Standard khai manifest rows are
-    read natively (``khai_row``); legacy PAS eval pairs (``unique_name`` / ``image_path``) get the evaluation's image key as
-    ``image_id`` and a ``sample_id`` of image, query type and caption.
-    """
-    rows = []
-    for pair in pairs:
-        if not is_pair(pair):
-            rows.append(khai_row(pair, vocabulary))
-            continue
-        dataset = row_dataset(pair)
-        requested = vocabulary.attributes(pair.get("text_attr_values"))
-        shown = vocabulary.attributes(pair.get("image_attr_values"))
-        if pair.get("text_accessory_ids"):
-            requested[ACCESSORY] = vocabulary.accessory_labels(pair["text_accessory_ids"])
-        if pair.get("image_attr_values") is not None:
-            shown[ACCESSORY] = vocabulary.accessory_labels(pair.get("image_accessory_ids"))
-        name = str(pair.get("unique_name") or "")
-        rows.append({"sample_id": f"{name}::{pair.get('query_type')}::{pair.get('caption')}", "dataset": dataset,
-                     "query_type": str(pair.get("query_type") or ""), "caption": str(pair.get("caption") or ""),
-                     "image_id": image_key(dataset, pair.get("image_path", "")), "file_name": name, "requested": requested,
-                     "attributes": shown if pair.get("image_attr_values") else {}})
-    return rows
-
-
-def trace_predictions(rows: Sequence[Mapping[str, Any]], trace: Sequence[Mapping[str, Any]]) -> list[dict[str, Any] | None]:
-    """The trace record of each row's query (matched on dataset, query type and caption) as ``{"top", "gt"}``;
-    ``None`` for a row whose query was not evaluated.
-    """
-    by_query = {(str(t.get("dataset", "")), str(t.get("query_type", "")), str(t.get("caption") or "")): t for t in trace}
-    found = []
-    for row in rows:
-        record = by_query.get((row["dataset"], row["query_type"], row["caption"]))
-        found.append({"top": list(record["top"]), "gt": list(record["gt"])} if record and record.get("top") and record.get("gt") else None)
-    return found
+def pas_rows(rows: Sequence[Mapping[str, Any]], vocabulary: Vocabulary) -> list[dict[str, Any]]:
+    """Khai manifest rows in the shape ``astra_attribute`` reads (``khai_row``): ``requested`` and ``attributes`` as
+    labels, ``image_id`` the id the ranking names the image by, ``file_name`` the image file and a unique ``sample_id``."""
+    return [khai_row(row, vocabulary) for row in rows]
 
 
 def measurement_predictions(measurements: Sequence[Mapping[str, Any]]) -> list[dict[str, Any] | None]:
@@ -142,11 +82,6 @@ def measurement_predictions(measurements: Sequence[Mapping[str, Any]]) -> list[d
     evaluable = [m for m in measurements if m.get("evaluable")]
     if evaluable and not any(m.get("top_ids") for m in evaluable):
         raise ValueError("gap_analysis.astra_attribute needs the retrieval ranking in the measurements: set the task scoring "
-                         "option trace_depth (>= 1), or give options.gap_options.trace")
+                         "option trace_depth (>= 1)")
     return [{"top": list(m["top_ids"]), "gt": list(m["gt_ids"])} if m.get("evaluable") and m.get("top_ids") and m.get("gt_ids")
             else None for m in measurements]
-
-
-def load_trace(path: str | Path) -> list[dict[str, Any]]:
-    """The records of a ``pas_per_query.json``."""
-    return json.loads(Path(path).read_text(encoding="utf-8"))

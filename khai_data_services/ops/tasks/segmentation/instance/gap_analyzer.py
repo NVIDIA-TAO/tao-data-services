@@ -1,10 +1,14 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 """Gap analyzer for segmentation.instance.v1: the object-matching failures, measured with masks."""
-from khai_data_services.ops.tasks.detection.boxes.gap_analyzer import ObjectMatchingGapAnalyzer
-from khai.op.tasks.base import task_profile_of
+from typing import ClassVar
 
-GAP = task_profile_of(__name__).gap_analysis   # khai catalog: failure kinds, options, slices, version
+from khai_data_services.ops.tasks.detection.boxes.gap_analyzer import (
+    ObjectMatchingGapAnalyzer,
+)
+from khai_data_services.ops.tasks.settings import analyzer_settings
+
+GAP = analyzer_settings(__file__)
 
 
 class InstanceMaskGapAnalyzer(ObjectMatchingGapAnalyzer):
@@ -13,7 +17,7 @@ class InstanceMaskGapAnalyzer(ObjectMatchingGapAnalyzer):
     prefix = "instance"
     version = GAP.version
     failure_kinds = tuple(GAP.failure_kinds)
-    default_options = dict(GAP.options)
+    default_options: ClassVar[dict[str, object]] = dict(GAP.options)
 
 
 ANALYZER = InstanceMaskGapAnalyzer   # the task's gap analyzer (``Task.gap_analyzer``)

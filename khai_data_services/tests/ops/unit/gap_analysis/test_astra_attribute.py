@@ -9,14 +9,15 @@ import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
-from khai.core.cv import defaults
-from khai.core.cv.vocab import Method, Module
+from khai.core.cv.vocab import ArtifactSchema
 from khai.core.errors import ProviderError
 from khai.op import registry
+from khai.op.jobs.jobs import JobArtifacts
+from khai_data_services.ops import analysis
 from khai_data_services.ops.methods.gap_analysis.astra import astra_attribute as astra
-from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
 from khai_data_services.ops.methods.gap_analysis.astra import astra_client
 from khai_data_services.ops.methods.gap_analysis.astra.astra_client import (
     AstraClient,
@@ -25,8 +26,9 @@ from khai_data_services.ops.methods.gap_analysis.astra.astra_client import (
     parse_verdicts,
     retry_after_seconds,
 )
+from khai_data_services.ops.modules import Module
 
-PARAMS = {**defaults.method_params("gap_analysis", "astra_attribute"), "minimum_support": 2, "verify": False}
+PARAMS = {**astra.AstraAttribute.defaults, "minimum_support": 2, "verify": False}
 
 
 def dataset():
@@ -132,12 +134,12 @@ class MethodTests(unittest.TestCase):
     def run_method(self, params, **request):
         rows, predictions = dataset()
         identity = {"model": "m", "task_profile": "embedding.retrieval.v1", "protocol": "p"}
-        method = registry.get(Module.GAP_ANALYSIS, Method.ASTRA_ATTRIBUTE)(params)
+        method = registry.get(Module.GAP_ANALYSIS, "astra_attribute")(params)
         return method.run({"rows": rows, "predictions": predictions, "images": "/images", "identity": identity, **request}, None)
 
     def test_registered_with_default_params(self):
         self.assertIn((Module.GAP_ANALYSIS, "astra_attribute"), registry.names(Module.GAP_ANALYSIS))
-        registry.get(Module.GAP_ANALYSIS, Method.ASTRA_ATTRIBUTE)(defaults.method_params("gap_analysis", "astra_attribute"))
+        registry.get(Module.GAP_ANALYSIS, "astra_attribute")(astra.AstraAttribute.defaults)
 
     def test_report_has_the_gap_report_shape_without_a_vlm(self):
         report = self.run_method(PARAMS)
@@ -194,106 +196,6 @@ class MethodTests(unittest.TestCase):
         self.assertEqual((error.code, error.info.retryable), ("vlm_rate_limited", True))
         self.assertEqual(dict(error.detail), {"model": PARAMS["model"], "retries": 5, "retry_after_seconds": 30.0})
         self.assertIn("still rate-limits the gap analysis", logs.output[0])
-
-
-def pas_dataset(folder):
-    """The ``dataset()`` of PAS eval pairs (attribute ids), its ``pas_per_query.json`` and vocabulary files in ``folder``."""
-    folder = Path(folder)
-    (folder / "attribute_vocab.json").write_text(json.dumps({"attributes": ["top", "shoes"], "id_to_value": {
-        "top": ["red", "blue", "not visible"], "shoes": ["black", "white"]}}))
-    (folder / "accessory_vocab.json").write_text(json.dumps({"id_to_value": ["hat", "bag"]}))
-    images = {"red": ([0, -1], []), "blue": ([1, -1], []), "white": ([-1, 1], []), "black": ([-1, 0], []), "hat": ([-1, -1], [0])}
-    key = lambda name: f"D\timages/D/{name}.jpg"   # noqa: E731
-    pairs, trace = [], []
-
-    def pair(name, caption, text_attrs, text_acc=()):
-        values, accessories = images[name]
-        pairs.append({"dataset": "D", "query_type": "hard", "caption": caption, "unique_name": f"{name}.jpg", "image_path": f"images/D/{name}.jpg",
-                      "image_attr_values": values, "image_accessory_ids": accessories, "text_attr_values": text_attrs, "text_accessory_ids": list(text_acc)})
-
-    for name in ("blue", "white"):   # images only retrieved, never queried: no caption
-        pairs.append({**{k: v for k, v in zip(("image_attr_values", "image_accessory_ids"), images[name])}, "dataset": "D", "query_type": "gallery",
-                      "caption": "", "unique_name": f"{name}.jpg", "image_path": f"images/D/{name}.jpg", "text_attr_values": [], "text_accessory_ids": []})
-    for n in range(12):
-        pair("red", f"red top {n}", [0, -1])
-        trace.append({"dataset": "D", "query_type": "hard", "caption": f"red top {n}", "gt": [key("red")], "top": [key("blue" if n < 8 else "red")]})
-    for n in range(4):
-        pair("black", f"black shoes {n}", [-1, 0])
-        trace.append({"dataset": "D", "query_type": "hard", "caption": f"black shoes {n}", "gt": [key("black")], "top": [key("white")]})
-    for n in range(8):
-        pair("hat", f"a hat {n}", [-1, -1], [0])
-        trace.append({"dataset": "D", "query_type": "hard", "caption": f"a hat {n}", "gt": [key("hat")], "top": [key("hat")]})
-    (folder / "pas_per_query.json").write_text(json.dumps(trace))
-    return pairs, folder
-
-
-class PasTraceTests(unittest.TestCase):
-    def test_ids_become_labels_and_not_visible_is_missing(self):
-        with tempfile.TemporaryDirectory() as folder:
-            pairs, _ = pas_dataset(folder)
-            vocabulary = pas_trace.Vocabulary(folder)
-            self.assertEqual(vocabulary.attributes([2, 1]), {"shoes": "white"})   # "not visible" top
-            rows = pas_trace.pas_rows(pairs, vocabulary)
-            hat = next(r for r in rows if r["caption"] == "a hat 0")
-            self.assertEqual((hat["requested"], hat["attributes"]), ({"accessory": ["hat"]}, {"accessory": ["hat"]}))
-            self.assertEqual(hat["image_id"], "D\timages/D/hat.jpg")
-            self.assertEqual(len({r["sample_id"] for r in rows}), len(rows))
-
-    def test_trace_records_are_matched_on_dataset_type_and_caption(self):
-        with tempfile.TemporaryDirectory() as folder:
-            pairs, _ = pas_dataset(folder)
-            rows = pas_trace.pas_rows(pairs, pas_trace.Vocabulary(folder))
-            found = pas_trace.trace_predictions(rows, pas_trace.load_trace(Path(folder) / pas_trace.TRACE_FILE))
-            self.assertEqual(sum(f is not None for f in found), 24)
-            self.assertIsNone(found[0])   # the gallery-only row was not a query
-            self.assertEqual(found[2]["top"], ["D\timages/D/blue.jpg"])
-
-
-class FlowTests(unittest.TestCase):
-    def pack(self, params):
-        from types import SimpleNamespace
-        analyzer = SimpleNamespace(model_id="m", pack=SimpleNamespace(manifest={"tasks": ["embedding.retrieval.v1"]}), task=SimpleNamespace(protocol="p"),
-                                   options=lambda overrides=None: dict(overrides or {}))
-        choice = SimpleNamespace(name=Method.ASTRA_ATTRIBUTE, params=params)
-        return SimpleNamespace(gap_analyzer=analyzer, resolved=SimpleNamespace(method=lambda module: choice),
-                               evaluator=SimpleNamespace(predictions=lambda r, i: [None] * len(r), measure=lambda r, i, p: [{}] * len(r),
-                                                         metrics=lambda m: {"ok": 1.0}))
-
-    def test_analyze_reads_pas_per_query_when_the_job_names_the_method(self):
-        from khai_data_services.ops import flows
-        with tempfile.TemporaryDirectory() as folder:
-            pairs, _ = pas_dataset(folder)
-            manifest, output = Path(folder) / "rows.jsonl", Path(folder) / "out"
-            manifest.write_text("".join(json.dumps(row) + "\n" for row in pairs))
-            output.mkdir()
-            job = {"dataset": {"manifest": str(manifest), "images": folder},
-                   "options": {"gap_options": {"trace": str(Path(folder) / "pas_per_query.json"), "vocab_dir": folder, "query_types": ["hard"]}}}
-            result = flows.analyze(self.pack(PARAMS), job, output)
-            report = json.loads((output / flows.GAP_REPORT).read_text())
-        self.assertEqual((result["count"], [f["slice"] for f in report["failures"]]), (12, ["top=red", "shoes=black"]))
-
-    def test_analyze_always_writes_the_detailed_verdicts_file(self):
-        from khai_data_services.ops import flows
-        with tempfile.TemporaryDirectory() as folder:
-            pairs, _ = pas_dataset(folder)
-            manifest, output = Path(folder) / "rows.jsonl", Path(folder) / "out"
-            manifest.write_text("".join(json.dumps(row) + "\n" for row in pairs))
-            output.mkdir()
-            job = {"dataset": {"manifest": str(manifest), "images": folder},
-                   "options": {"gap_options": {"trace": str(Path(folder) / "pas_per_query.json"), "vocab_dir": folder, "query_types": ["hard"]}}}
-            flows.analyze(self.pack(PARAMS), job, output)
-            report = json.loads((output / flows.GAP_REPORT).read_text())
-            self.assertTrue((output / flows.ASTRA_VERDICTS_DETAILED).is_file())   # verify is off here: an empty file
-            self.assertEqual((output / flows.ASTRA_VERDICTS_DETAILED).read_text(), "")
-            self.assertNotIn("verdicts_detailed", report)
-
-    def test_the_vocabulary_is_required(self):
-        from khai_data_services.ops import flows
-        with tempfile.TemporaryDirectory() as folder:
-            manifest = Path(folder) / "rows.jsonl"
-            manifest.write_text(json.dumps({"sample_id": "a"}) + "\n")
-            with self.assertRaisesRegex(ValueError, "gap_options.vocab_dir"):
-                flows.analyze(self.pack(PARAMS), {"dataset": {"manifest": str(manifest), "images": folder}}, Path(folder))
 
 
 class ClientTests(unittest.TestCase):
@@ -411,6 +313,49 @@ class ClientTests(unittest.TestCase):
                 mock.patch.object(astra_client, "image_data_url", return_value="data:"), self.assertRaises(AstraError) as refused:
             client.verify("c", ["top: red"], "a.jpg", "b.jpg", "a", "b")
         self.assertIn("HTTP 401 for a call without a key (ASTRA_UNSET_KEY_FOR_TEST is empty", str(refused.exception))
+
+
+class VocabSourceTests(unittest.TestCase):
+    """``astra_vocab``: the method's ``vocab_dir`` param wins; else the analysed dataset's snapshot folder."""
+
+    def _context(self, directory):
+        return SimpleNamespace(artifacts=JobArtifacts(Path(directory) / "inputs", Path(directory) / "outputs"),
+                               workspace=Path(directory) / "workspace")
+
+    def test_the_method_params_vocab_dir_wins(self):
+        with tempfile.TemporaryDirectory() as directory:
+            context = self._context(directory)
+            request = {"options": {}, "context": {}}
+            self.assertEqual(analysis.astra_vocab(request, context, "/model/vocab"), Path("/model/vocab"))
+
+    def test_the_vocabularies_fall_back_to_the_analysed_datasets_snapshot_folder(self):
+        """A snapshot of a dataset folder holding ``*_vocab.json`` sidecars serves them: no model config needed."""
+        with tempfile.TemporaryDirectory() as directory:
+            context = self._context(directory)
+            files = {}
+            for name in analysis.VOCAB_FILES:
+                source = Path(directory) / name
+                source.write_text(json.dumps({"id_to_value": []}))
+                files[name] = context.artifacts.put_file(source, ArtifactSchema.DATASET_FILE)
+            snapshot = context.artifacts.put_json(
+                {"schema_version": 1, "role": "proxy", "format": "pas.retrieval.v1",
+                 "manifest": "annotations.jsonl", "files": files}, ArtifactSchema.DATASET)
+            request = {"options": {}, "context": {"snapshot": snapshot}}
+            folder = analysis.astra_vocab(request, context, None)
+            self.assertEqual({path.name for path in folder.iterdir()}, set(analysis.VOCAB_FILES))
+            self.assertEqual((folder / "attribute_vocab.json").resolve(),
+                             context.artifacts.path(files["attribute_vocab.json"]))
+
+    def test_missing_vocabularies_name_both_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            context = self._context(directory)
+            request = {"options": {}, "context": {}}
+            with self.assertRaises(ValueError) as missing:
+                analysis.astra_vocab(request, context, None)
+            message = str(missing.exception)
+            self.assertIn("vocab_dir", message)
+            self.assertIn("attribute_vocab.json", message)
+            self.assertIn("accessory_vocab.json", message)
 
 
 if __name__ == "__main__":

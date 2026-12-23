@@ -1,0 +1,35 @@
+# DEFT on its built path: the data-gear loop with mining as the only fix. It is ``deft`` without the augmentation,
+# generation, auto-labelling and verification steps, whose components are not built yet (a plan naming them fails to
+# compile). The planner's default data-gear workflow until they are (``planner.workflows.data_gear``).
+id: deft_mining
+version: 2
+title: DEFT loop, mining path (data gear)
+description: >-
+  Evaluate on the proxy set and check; then per round: diagnose proxy failures, route them to mining, mine pool
+  samples near the failures, train the starting weights on every
+  sample mined so far, re-evaluate, keep the better checkpoint and check again.
+optional_roles: [benchmark]
+settings:
+  iterations: {type: integer, minimum: 1, maximum: 20, default: 1, description: "Maximum DEFT rounds"}
+  epochs: {type: integer, minimum: 1, description: "Training epochs; omit to use the model default"}
+  embedding_space: {$type: text, description: "Artifact space for embedding mining; omit only when the staged snapshots share exactly one"}
+  deployment: {$type: deployment, description: "Where the deployable model runs (the request's deployment block); omit when there is none"}
+  routed_kinds: {$type: texts, description: "Failure kinds routed to mining without a decision; omit for every kind the task reports"}
+baseline:
+  - {step: evaluate, id: baseline, role: proxy, stop_at_kpi: false}
+  - {step: check, id: baseline_check, deployment: {$setting: deployment}}
+round:
+  - {step: check_pool, id: reuse, pool: mining_pool}
+  - {step: analyze, id: gap}
+  - {step: route, routed_kinds: {$setting: routed_kinds}}
+  - {step: mine, id: select, pool: mining_pool, query: proxy, heldout: [benchmark]}
+  # Every round trains the revision's starting weights (of: start), not the kept checkpoint, on every sample
+  # selected so far; mining and gap analysis still read the kept checkpoint.
+  - {step: train, of: start, data: selection, pool: mining_pool, validate_on: proxy, epochs: {$setting: epochs}}
+  - {step: evaluate, of: candidate, role: proxy, stop_at_kpi: false}
+  - {step: keep_best, id: best}
+  - {step: check, deployment: {$setting: deployment}}
+rounds: {$setting: iterations}
+stops: [target_met, max_rounds, no_gain, no_data_left, needs_review]
+# What only this gear reports of a stage: the decision the home image runs once the run has ended.
+result: data.result

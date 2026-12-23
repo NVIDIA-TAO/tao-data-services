@@ -1,13 +1,15 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 """Gap analyzer for detection.boxes.v1 (and, through ``ObjectMatchingGapAnalyzer``, instance masks)."""
-from typing import Any
+from typing import Any, ClassVar
+
+from khai.op.api import Record
 
 from khai_data_services.ops.components.gap_analyzer import GapAnalyzer, Sample
-from khai.op.tasks.base import task_profile_of
-from khai.op.tasks.common import Record, errors_at, fraction, mean
+from khai_data_services.ops.tasks.common import errors_at, fraction, mean
+from khai_data_services.ops.tasks.settings import analyzer_settings
 
-GAP = task_profile_of(__name__).gap_analysis   # khai catalog: failure kinds, options, slices, version
+GAP = analyzer_settings(__file__)
 
 
 class ObjectMatchingGapAnalyzer(GapAnalyzer):
@@ -28,7 +30,7 @@ class ObjectMatchingGapAnalyzer(GapAnalyzer):
     prefix = "detection"
     version = GAP.version
     failure_kinds = tuple(GAP.failure_kinds)
-    default_options = dict(GAP.options)
+    default_options: ClassVar[dict[str, object]] = dict(GAP.options)
 
     def observations(self, sample: Sample, options: Record) -> list[tuple[str, float, dict[str, Any]]]:
         """The four ``<prefix>.*`` matching failures of one image at ``score_threshold``."""

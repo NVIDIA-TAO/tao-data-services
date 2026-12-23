@@ -19,7 +19,10 @@ WORKDIR /opt/khai
 COPY dist/*.whl /wheels/
 RUN pip install --no-cache-dir --find-links /wheels "khai-data-services[ops]"
 
-ENV KHAI_STACK=data
+# KHAI_STACK: the stacks whose operations this image runs; KHAI_DECLARES: the stack whose gear
+# declarations (step types, components, workflows) its describe document carries: its own repo's.
+ENV KHAI_STACK=data \
+    KHAI_DECLARES=data
 
 ARG KHAI_UID=1000
 RUN (id -u ${KHAI_UID} >/dev/null 2>&1 || useradd --create-home --uid ${KHAI_UID} khai) \

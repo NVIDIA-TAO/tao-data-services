@@ -1,0 +1,217 @@
+# The gear's step types (khai.cv.step-type declarations): each entry is a step type's
+# kind, operation, summary, options, roles, needs/gives and how it becomes Jobs: a build
+# list, or the layout decision that returns one. The host installs them from this image's
+# describe document (capabilities.gears).
+check_pool:
+  kind: checker
+  typical_seconds: 60
+  operation: null
+  summary: Count pool samples not trained on yet; stops the loop when none are left.
+  options:
+    pool:
+      type: role
+      default: mining_pool
+  roles:
+  - pool
+  build:
+  - component: inspect.pool.remaining
+    request:
+      schema_version: 1
+      pool:
+        $dataset:
+          $option: pool
+      exclude:
+        $state: trained
+    stop_if:
+    - path:
+      - count
+      equals: 0
+      cause: annotated_pool_exhausted
+analyze:
+  kind: analyzer
+  typical_seconds: 120
+  operation: null
+  summary: Find failures with the task's gap analyzer (from saved measurements; no
+    model loaded).
+  needs:
+  - analysis_request
+  gives:
+  - report
+  build:
+  - component:
+      $binding: analyzer
+    request:
+      $slot: analysis_request
+    give:
+      report: []
+route:
+  kind: routing
+  typical_seconds: 30
+  operation: null
+  summary: Route each failure kind to an allowed fix; a kind outside routed_kinds
+    parks a routing decision (review), else stops the loop. With only_kinds, failures
+    of other kinds are left out (neither routed nor reviewed). Stops on no failures.
+  options:
+    routed_kinds:
+      type: texts
+      nullable: true
+      configurable: true
+    only_kinds:
+      type: texts
+      nullable: true
+      configurable: true
+  needs:
+  - report
+  gives:
+  - routing
+  - iteration_settings
+  sections:
+  - round
+  layout: data.route.layout
+mine:
+  kind: enhancer
+  typical_seconds: 120
+  operation: null
+  summary: Select pool samples near the failures with the site's mining method, never
+    from held-out roles, and join them with the earlier rounds' selections. hybrid_mining
+    selects from the mining scores the bound model's score Job saved (mining_scores).
+  options:
+    pool:
+      type: role
+      default: mining_pool
+    query:
+      type: role
+      default: proxy
+    heldout:
+      type: roles
+      default:
+      - benchmark
+  roles:
+  - pool
+  - query
+  - heldout
+  needs:
+  - report
+  - routing
+  gives:
+  - selection
+  - accumulated_selection
+  - mining_scores
+  sections:
+  - round
+  layout: data.mine.layout
+augment:
+  kind: enhancer
+  typical_seconds: 120
+  operation: augment
+  summary: 'Mining & augmentation: generative augmentations of pool samples chosen
+    from validated root-cause findings.'
+  options:
+    pool:
+      type: role
+      default: mining_pool
+  roles:
+  - pool
+  needs:
+  - report
+  - routing
+  gives:
+  - selection
+generate:
+  kind: enhancer
+  typical_seconds: 120
+  operation: generate
+  summary: 'Data generation: an installed, qualified synthetic-data operation, when
+    the task manifest permits it.'
+  needs:
+  - report
+  - routing
+  gives:
+  - selection
+auto_label:
+  kind: labeler
+  typical_seconds: 120
+  operation: pseudo_label
+  summary: Label the round's new samples (each routing path labels its own output).
+  needs:
+  - selection
+  gives:
+  - selection
+verify:
+  kind: verifier
+  typical_seconds: 60
+  operation: verify
+  summary: 'VLM verification: accept labelled samples under the task criteria; rejects
+    go back to routing (coded retry limits).'
+  needs:
+  - selection
+  gives:
+  - selection
+check:
+  kind: kpi-checker
+  typical_seconds: 30
+  operation: null
+  summary: 'KPI & Config checker after every evaluation: coded target, improvement,
+    round and budget rules say what is still unmet (task_unmet, system_unmet) or stop;
+    the last branch is the run''s outcome.'
+  options:
+    deployment:
+      type: deployment
+      configurable: true
+      nullable: true
+  needs:
+  - evaluation
+  build:
+  - component: decide.branch.kpi-config
+    request:
+      schema_version: 1
+      evaluation:
+        $slot: evaluation
+      kpi:
+        $state: kpi
+      progress:
+        round:
+          $state: round
+        rounds:
+          $state: rounds
+        kept:
+          $state: kept
+        patience:
+          $state: patience
+        selected:
+          $slot: selection
+          optional: true
+          path:
+          - count
+      ask:
+        $not:
+          $answerer: policy
+      deployment:
+        $option: deployment
+    stop_if:
+    - path:
+      - cause
+      equals: kpi_target_reached
+      cause: kpi_target_reached
+    - path:
+      - cause
+      equals: budget_exhausted
+      cause: budget_exhausted
+    - path:
+      - cause
+      equals: graph_completed
+      cause: graph_completed
+    - path:
+      - cause
+      equals: annotated_pool_exhausted
+      cause: annotated_pool_exhausted
+    - path:
+      - cause
+      equals: no_improvement
+      cause: no_improvement
+slots:
+  report: tao-data/report@1
+  routing: tao-data/routing@1
+  iteration_settings: tao-data/iteration-settings@1
+  accumulated_selection: tao-data/accumulated-selection@1
+  mining_scores: tao-data/mining-scores@1

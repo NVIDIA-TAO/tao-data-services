@@ -1,0 +1,38 @@
+# DEFT: the data-gear workflow. Improve one candidate model in a loop on the proxy (validation) set; the
+# KPI & Config checker after every evaluation picks the run's outcome (vocab.Branch): stop, task_unmet (the KPI
+# is not met: this gear addresses it) or system_unmet (the KPI holds and a deployment limit does not).
+id: deft
+version: 2
+title: DEFT loop (data gear)
+description: >-
+  Evaluate on the proxy set and check; then per round: diagnose proxy failures, route them over mining,
+  augmentation and generation, auto-label and verify the new samples, train the starting weights on every
+  sample so far, re-evaluate, keep the better checkpoint and check again.
+optional_roles: [benchmark]
+settings:
+  iterations: {type: integer, minimum: 1, maximum: 20, default: 1, description: "Maximum DEFT rounds"}
+  epochs: {type: integer, minimum: 1, description: "Training epochs; omit to use the model default"}
+  embedding_space: {$type: text, description: "Artifact space for embedding mining; omit only when the staged snapshots share exactly one"}
+  deployment: {$type: deployment, description: "Where the deployable model runs (the request's deployment block); omit when there is none"}
+baseline:
+  - {step: evaluate, id: baseline, role: proxy, stop_at_kpi: false}
+  - {step: check, id: baseline_check, deployment: {$setting: deployment}}
+round:
+  - {step: check_pool, id: reuse, pool: mining_pool}
+  - {step: analyze, id: gap}
+  - {step: route}
+  - {step: mine, id: select, pool: mining_pool, query: proxy, heldout: [benchmark]}
+  - {step: augment, pool: mining_pool}
+  - {step: generate}
+  - {step: auto_label}
+  - {step: verify}
+  # Every round trains the revision's starting weights (of: start), not the kept checkpoint, on every sample
+  # selected so far; mining and gap analysis still read the kept checkpoint.
+  - {step: train, of: start, data: selection, pool: mining_pool, validate_on: proxy, epochs: {$setting: epochs}}
+  - {step: evaluate, of: candidate, role: proxy, stop_at_kpi: false}
+  - {step: keep_best, id: best}
+  - {step: check, deployment: {$setting: deployment}}
+rounds: {$setting: iterations}
+stops: [target_met, max_rounds, no_gain, no_data_left, needs_review]
+# What only this gear reports of a stage: the decision the home image runs once the run has ended.
+result: data.result

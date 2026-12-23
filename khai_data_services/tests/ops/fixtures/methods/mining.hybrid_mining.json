@@ -1,0 +1,108 @@
+{
+  "built": true,
+  "defaults": {
+    "candidate_multiplier": 10,
+    "chunk_size": 256,
+    "diversity_weight": 0.2,
+    "duplicate_similarity": 0.995,
+    "exploration_fraction": 0.0,
+    "hard_min_similarity": 0.6,
+    "max_samples": null,
+    "min_similarity": 0.8,
+    "neighbors_per_query": 25,
+    "similarity_step": 0.05
+  },
+  "operation": "mine",
+  "schema": {
+    "additionalProperties": false,
+    "description": "Failure-neighbor retrieval plus pool-wide uncertainty exploration.",
+    "properties": {
+      "candidate_multiplier": {
+        "description": "Candidate depth relative to neighbors_per_query.",
+        "minimum": 1,
+        "title": "Candidate Multiplier",
+        "type": "integer"
+      },
+      "chunk_size": {
+        "description": "Maximum pool rows per scoring block.",
+        "minimum": 1,
+        "title": "Chunk Size",
+        "type": "integer"
+      },
+      "diversity_weight": {
+        "description": "Novelty weight in exploration; remaining weight is uncertainty.",
+        "maximum": 1,
+        "minimum": 0,
+        "title": "Diversity Weight",
+        "type": "number"
+      },
+      "duplicate_similarity": {
+        "description": "Cosine similarity at which a candidate counts as a duplicate.",
+        "maximum": 1,
+        "minimum": -1,
+        "title": "Duplicate Similarity",
+        "type": "number"
+      },
+      "exploration_fraction": {
+        "description": "Fraction of the total budget reserved for uncertainty exploration.",
+        "maximum": 1,
+        "minimum": 0,
+        "title": "Exploration Fraction",
+        "type": "number"
+      },
+      "hard_min_similarity": {
+        "description": "Lowest allowed cosine threshold after retrieval relaxation.",
+        "maximum": 1,
+        "minimum": -1,
+        "title": "Hard Min Similarity",
+        "type": "number"
+      },
+      "max_samples": {
+        "anyOf": [
+          {
+            "minimum": 1,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Maximum samples selected across both strategies (None: no limit).",
+        "title": "Max Samples"
+      },
+      "min_similarity": {
+        "description": "Initial cosine threshold for failure-neighbor retrieval.",
+        "maximum": 1,
+        "minimum": -1,
+        "title": "Min Similarity",
+        "type": "number"
+      },
+      "neighbors_per_query": {
+        "description": "Maximum accepted neighbors per failure query.",
+        "minimum": 1,
+        "title": "Neighbors Per Query",
+        "type": "integer"
+      },
+      "similarity_step": {
+        "description": "Cosine threshold decrement when retrieval is underfilled.",
+        "exclusiveMinimum": 0,
+        "title": "Similarity Step",
+        "type": "number"
+      }
+    },
+    "required": [
+      "neighbors_per_query",
+      "candidate_multiplier",
+      "min_similarity",
+      "hard_min_similarity",
+      "similarity_step",
+      "duplicate_similarity",
+      "exploration_fraction",
+      "diversity_weight",
+      "chunk_size"
+    ],
+    "title": "HybridMiningParams",
+    "type": "object"
+  }
+}

@@ -17,24 +17,41 @@ Each takes the Job's ``options`` and its artifacts (``jobs.JobArtifacts``); the 
 | ``check_disjoint``  | ``datasets`` (role -> reference), ``format`` | each role's profile; fails ``dataset`` / ``role_overlap`` |
 | ``check_embeddings``| ``datasets`` (references), ``space``      | ``{space, datasets}`` when every row has a vector |
 """
-from collections.abc import Callable, Iterable, Mapping, Sequence
 import json
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from khai.core.cv.schema import canonical_role
-from khai.core.cv.schema.packs import CITYSCAPES_DIRS, COCO_KEYS, LABEL_MAP_FILE
-from khai.core.cv.validation import digest
-from khai.core.cv.vocab import ArtifactSchema, DataLayout, ErrorCode, Operation, TransferMode
-from khai.core.errors import ValidationError
-from khai.op.components.data import read_jsonl
-from khai.op.datasets import (
-    Artifacts, DatasetFormat, DatasetKind, DatasetOverlap, Snapshot, _canonical, _embedding_file,
-    dataset_index, get_format, load_embeddings, require_disjoint,
-)
-from khai.op.documents import SCHEMA_VERSION
-from khai.op.resolved import Resolved
-from khai.op.vectors import unit
+from khai.core.cv.api import canonical_role
+from khai.core.cv.api import CITYSCAPES_DIRS, COCO_KEYS, LABEL_MAP_FILE
+from khai.core.cv.api import digest
+from khai.core.cv.api import ArtifactSchema, ErrorCode, Name, Operation
+from khai_data_services.contracts import PROFILE
+from khai.core.cv.api import ValidationError
+from khai.op.api import read_jsonl
+from khai.op.api import Artifacts, DatasetFormat, DatasetKind, DatasetOverlap, Snapshot, canonical_path as _canonical, embedding_file as _embedding_file, columnar_files, dataset_index, embedding_metadata, get_format, load_embeddings, require_disjoint
+from khai.op.api import SCHEMA_VERSION
+from khai.op.api import Resolved
+from khai.op.api import unit
+
+
+class TransferMode(Name):
+    """How a dataset reaches the execution target (direct transfer up to the configured byte limit)."""
+
+    DIRECT = "direct_transfer"
+    STAGING_REQUIRED = "user_staging_required"
+    USE_EXISTING = "use_existing"  # an already staged, verified snapshot
+
+
+class DataLayout(Name):
+    """The layout a dataset location is detected as (the data stack's ``probe`` service)."""
+
+    KHAI = "khai"  # annotations.jsonl + images/ (the packs' prepared format)
+    COCO = "coco"  # a JSON with images, annotations and categories
+    CITYSCAPES = "cityscapes"  # leftImg8bit/ + gtFine/
+    IMAGE_FOLDER = "image_folder"  # images only
+    UNKNOWN = "unknown"  # no images
+
 
 Service = Callable[[Mapping[str, Any], Any], Any]
 
@@ -43,8 +60,9 @@ BYTES_PER_GB = 10**9    # the unit sizes are shown in
 
 def snapshot_dataset(artifacts: Artifacts, root: str | Path, kind: DatasetKind) -> dict[str, Any]:
     """Copy a prepared dataset directory (``~`` is the worker's home) into content-addressed storage: its manifest and
-    every file a row references; returns the reference of the new ``khai.dataset.v1`` bundle. Raises ValueError
-    when the manifest is missing or a referenced path is not canonical.
+    every file a row references, and the columnar embeddings at its root (``khai.op.embeddings``); returns the
+    reference of the new ``khai.dataset.v1`` bundle. Raises ValueError when the manifest is missing, a referenced
+    path is not canonical or only some of the columnar embedding files are there.
     """
     role, data_format = canonical_role(kind.role), kind.format
     layout = get_format(data_format)
@@ -52,6 +70,8 @@ def snapshot_dataset(artifacts: Artifacts, root: str | Path, kind: DatasetKind) 
     if not (root / layout.manifest).is_file():
         raise ValueError(f"Dataset requires {layout.manifest}")
     names = {layout.manifest}
+    names.update(path.name for path in root.glob("*_vocab.json"))  # vocabulary sidecars a gap analysis reads
+    names.update(columnar_files(path.name for path in root.iterdir()))
     for row in read_jsonl(root / layout.manifest):
         names.update(layout.assets(row))
         if (embedding_path := _embedding_file(row)) is not None:
@@ -64,16 +84,18 @@ def snapshot_dataset(artifacts: Artifacts, root: str | Path, kind: DatasetKind) 
 
 def check_embeddings(artifacts: Artifacts, snapshots: Sequence[Snapshot], space: str) -> None:
     """Every row of ``snapshots`` carries a finite, nonzero vector in ``space`` and all share one dimension (else
-    ValueError).
+    ValueError). A snapshot's columnar embeddings are checked whole on load (``datasets.load_embeddings``: shape,
+    float32, unique ids the manifest has, metadata that agrees with the matrix) and give their rows the space.
 
     The host runs it as a ``check_embeddings`` Job (dataset staging, and the runner before a mining step), so a missing
     or mixed embedding space is caught before any GPU work.
     """
     dimensions = set()
     for bundle, rows, _ in snapshots:
-        if any(row.get("embedding_space") != space or "embedding" not in row for row in rows.values()):
+        loaded = load_embeddings(artifacts, bundle, rows).values()
+        if any(row.get("embedding_space") != space or "embedding" not in row for row in loaded):
             raise ValueError(f"{bundle['role']} samples require embeddings in the pinned space {space}")
-        for row in load_embeddings(artifacts, bundle, rows).values():
+        for row in loaded:
             dimensions.add(len(unit(row["embedding"])))
     if len(dimensions) > 1:
         raise ValueError("Proxy and mining embedding dimensions differ")
@@ -81,13 +103,17 @@ def check_embeddings(artifacts: Artifacts, snapshots: Sequence[Snapshot], space:
 
 def profile_rows(artifacts: Artifacts, snapshot: Snapshot) -> dict[str, Any]:
     """Facts of a snapshot already indexed (``dataset_index``): role, format, sample / image counts, classes and
-    embedding coverage.
+    embedding coverage (the rows' own and the columnar embeddings' metadata, without reading the matrix).
     """
     bundle, rows, images = snapshot
     classes = artifacts.read_json(bundle["files"][LABEL_MAP_FILE]) if LABEL_MAP_FILE in bundle["files"] else []
+    columnar = embedding_metadata(artifacts, bundle)
+    spaces = {row["embedding_space"] for row in rows.values() if "embedding_space" in row} | (
+        {columnar.source.space} if columnar else set())
     return {"role": bundle["role"], "format": bundle["format"], "sample_count": len(rows), "image_count": len(images),
-            "classes": classes, "embedding_count": sum("embedding" in row for row in rows.values()),
-            "embedding_spaces": sorted({row["embedding_space"] for row in rows.values() if "embedding_space" in row})}
+            "classes": classes,
+            "embedding_count": sum("embedding" in row for row in rows.values()) + (columnar.count if columnar else 0),
+            "embedding_spaces": sorted(spaces)}
 
 
 def probe(uri: str | Path, image_extensions: Iterable[str], max_direct_bytes: int | None = None) -> dict[str, Any]:
@@ -223,7 +249,8 @@ def _check_embeddings(options: Mapping[str, Any], artifacts: Any) -> dict[str, A
     return {"space": options["space"], "datasets": len(options["datasets"])}
 
 
-SERVICES: dict[Operation, Service] = {Operation.PROBE: _probe, Operation.PROFILE: _profile, Operation.SNAPSHOT: _snapshot,
-                                      Operation.CHECK_DISJOINT: _check_disjoint, Operation.CHECK_EMBEDDINGS: _check_embeddings}
+SERVICES: dict[str, Service] = {Operation.PROBE: _probe, PROFILE: _profile, Operation.SNAPSHOT: _snapshot,
+                              Operation.CHECK_DISJOINT: _check_disjoint,
+                              Operation.CHECK_EMBEDDINGS: _check_embeddings}
 
 __all__ = ["SERVICES", "Service", "check_embeddings", "probe", "profile_rows", "require_disjoint", "snapshot_dataset"]

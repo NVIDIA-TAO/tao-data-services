@@ -6,20 +6,13 @@ from unittest import mock
 
 import numpy as np
 
+from khai.core.errors import ValidationError
+from khai.op.vectors import unit
 from khai_data_services.ops.methods.mining import embedding
 from khai_data_services.ops.methods.mining import KnnEmbedding, select_neighbors
 from khai_data_services.ops.methods.mining.knn_embedding import Blocks
 from khai_data_services.ops.methods.mining.utils import cosine_scores
 from support import resolved
-
-
-def cuda():
-    """Is torch installed with a CUDA device (the pytorch image on a GPU worker)?"""
-    try:
-        import torch  # pylint: disable=import-outside-toplevel
-    except ImportError:
-        return False
-    return torch.cuda.is_available()
 
 
 class MiningTests(unittest.TestCase):
@@ -37,6 +30,22 @@ class MiningTests(unittest.TestCase):
         ties = self.vectors({f"{n:04}": [1, 0] for n in reversed(range(513))})
         self.assertEqual([row["sample_id"] for row in select_neighbors(queries, ties, self.POLICY)], ["0000", "0001"])
         self.assertEqual(select_neighbors({}, ties, self.POLICY), [])
+
+    def test_neighbor_selection_respects_top_k_threshold_merging_and_ties(self):
+        knn = resolved().method("mining").params                       # complete knn_embedding params, as a Job carries them
+        queries = {"q1": unit([1, 0]), "q2": unit([0, 1])}
+        pool = {"a": unit([1, 0]), "b": unit([1, 0.1]), "c": unit([0, 1]), "d": unit([-1, 0])}
+        matches = select_neighbors(queries, pool, {**knn, "top_k": 2, "max_samples": 10, "similarity_threshold": 0.5})
+        self.assertEqual([m["sample_id"] for m in matches], ["a", "c", "b"])
+        self.assertEqual([m["query_sample_id"] for m in matches], ["q1", "q2", "q1"])
+        self.assertEqual(len(select_neighbors(queries, pool, {**knn, "top_k": 2, "max_samples": 1, "similarity_threshold": 0.5})), 1)
+        self.assertEqual(select_neighbors(queries, {}, {**knn, "top_k": 1, "max_samples": 1, "similarity_threshold": 0}), [])
+        with self.assertRaisesRegex(ValueError, "dimensions differ"):
+            select_neighbors(queries, {"x": unit([1, 0, 0])}, {**knn, "top_k": 1, "max_samples": 1, "similarity_threshold": 0})
+        with self.assertRaises(ValidationError):            # incomplete params: nothing is filled in from defaults
+            select_neighbors(queries, pool, {"top_k": 2, "max_samples": 1, "similarity_threshold": 0.5})
+        with self.assertRaisesRegex(ValueError, "nonzero"):
+            unit([0, 0])
 
     def test_each_candidate_keeps_its_most_similar_query(self):
         queries = self.vectors({"q1": [1, 0], "q2": [0, 1]})
@@ -56,21 +65,23 @@ class MiningTests(unittest.TestCase):
         queries["q-copy"] = queries["q7"]
         return self.vectors(queries), self.vectors(pool)
 
-    def test_without_a_cap_every_queries_top_k_is_kept(self):
+    def test_without_a_cap_every_querys_top_k_is_kept(self):
         queries = self.vectors({"q1": [1, 0], "q2": [0, 1]})
         candidates = self.vectors({"a": [1, .1], "b": [1, .2], "c": [.1, 1], "d": [.2, 1]})
         capped = select_neighbors(queries, candidates, {**self.POLICY, "similarity_threshold": -1.0})
-        uncapped = select_neighbors(queries, candidates, {**self.POLICY, "similarity_threshold": -1.0, "max_samples": None})
-        self.assertEqual((len(capped), sorted(row["sample_id"] for row in uncapped)), (2, ["a", "b", "c", "d"]))
+        uncapped = select_neighbors(
+            queries, candidates, {**self.POLICY, "similarity_threshold": -1.0, "max_samples": None}
+        )
+        self.assertEqual(
+            (len(capped), sorted(row["sample_id"] for row in uncapped)), (2, ["a", "b", "c", "d"])
+        )
 
     def test_samples_sharing_a_vector_match_the_one_by_one_search(self):
         queries, pool = self.shared_vectors()
         for params in [{"top_k": 3}, {"top_k": 7, "similarity_threshold": 0.2}, {"top_k": 300, "chunk_size": 9}]:
             policy = {**self.POLICY, "max_samples": 1000, "similarity_threshold": -1.0, **params}
-            for device in (None, "cpu"):
-                with self.subTest(params=params, device=device):
-                    self.assertEqual(KnnEmbedding(policy).select(queries, pool, device),
-                                     one_by_one(queries, pool, policy))
+            with self.subTest(params=params):
+                self.assertEqual(KnnEmbedding(policy).select(queries, pool), one_by_one(queries, pool, policy))
 
     def test_each_distinct_vector_is_scored_once_in_block_products(self):
         """Regression: the search scored one query at a time against every pool row (hours per DEFT round on a large
@@ -89,15 +100,6 @@ class MiningTests(unittest.TestCase):
             result = select_neighbors(queries, pool, policy)
         self.assertEqual(products, [(11, 16), (11, 16), (11, 7)] * 2)   # two passes: cut-offs, then the pairs
         self.assertEqual(result, one_by_one(queries, pool, policy))
-
-    def test_the_cuda_search_matches_the_one_by_one_search(self):
-        if not cuda():
-            self.skipTest("needs torch with a CUDA device")
-        queries, pool = self.shared_vectors()
-        for top_k in (3, 300):
-            policy = {**self.POLICY, "top_k": top_k, "max_samples": 1000, "similarity_threshold": -1.0}
-            with self.subTest(top_k=top_k):
-                self.assertEqual(KnnEmbedding(policy).select(queries, pool, "cuda"), one_by_one(queries, pool, policy))
 
     def test_mixed_spaces_dimensions_and_invalid_vectors_are_rejected(self):
         for record in [{"embedding": [1, 0], "embedding_space": "encoder-v2"}, {"embedding": [0, 0], "embedding_space": "encoder-v1"},

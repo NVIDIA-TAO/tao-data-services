@@ -1,13 +1,14 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 """Gap analyzer for depth.metric.v1: large relative errors, few accurate pixels and unusable predictions."""
-from typing import Any
+from typing import Any, ClassVar
+
+from khai.op.api import Record
 
 from khai_data_services.ops.components.gap_analyzer import GapAnalyzer, Sample
-from khai.op.tasks.base import task_profile_of
-from khai.op.tasks.common import Record
+from khai_data_services.ops.tasks.settings import analyzer_settings
 
-GAP = task_profile_of(__name__).gap_analysis   # khai catalog: failure kinds, options, slices, version
+GAP = analyzer_settings(__file__)
 
 NEAR_DEPTH_M = GAP.slices["near_depth_m"]   # median target depth below this is "near"
 FAR_DEPTH_M = GAP.slices["far_depth_m"]   # and above this is "far"
@@ -32,7 +33,7 @@ class DepthErrorGapAnalyzer(GapAnalyzer):
 
     version = GAP.version
     failure_kinds = tuple(GAP.failure_kinds)
-    default_options = dict(GAP.options)
+    default_options: ClassVar[dict[str, object]] = dict(GAP.options)
     keys = ("abs_rel", "delta1")
 
     def observations(self, sample: Sample, options: Record) -> list[tuple[str, float, dict[str, Any]]]:

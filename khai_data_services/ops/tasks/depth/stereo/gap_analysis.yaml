@@ -1,0 +1,12 @@
+# Analyzer settings moved verbatim in value from the shared task profile.
+failure_kinds:
+- stereo.high_epe
+- stereo.outliers
+- stereo.invalid_prediction
+version: 1.1.0
+options:
+  max_epe: 1.0
+  max_d1: 0.05
+slices:
+  far_disparity_px: 16
+  near_disparity_px: 64

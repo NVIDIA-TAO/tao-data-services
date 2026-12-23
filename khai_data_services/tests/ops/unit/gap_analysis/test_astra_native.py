@@ -8,20 +8,14 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-import numpy as np
-from khai.core.cv import defaults
-from khai.core.cv.vocab import Method
 from khai.op import tasks
-from khai.op.context import ScoringContext
-from khai.op.components.data import write_jsonl
-
-from khai_data_services.ops import flows
+from khai.op.jobs.jobs import JobArtifacts
+from khai_data_services.ops import analysis
+from khai_data_services.ops.analyzers import analyzer
 from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
-from support import resolved
+from khai_data_services.ops.methods.gap_analysis.astra.astra_attribute import AstraAttribute
+from support import scored
 
-PARAMS = {**defaults.method_params("gap_analysis", "astra_attribute"), "minimum_support": 2, "verify": False}
-RETRIEVAL = tasks.get("embedding.retrieval.v1")
-RESOLVED = resolved()   # the decision values a host puts into every Job (retrieval's scoring.retrieval.block_scores)
 # image: (attribute ids [top, shoes], accessory ids, embedding)
 IMAGES = {"red": ([0, -1], [], [1, 0, 0, 0, 0]), "blue": ([1, -1], [], [0, 1, 0, 0, 0]), "white": ([-1, 1], [], [0, 0, 1, 0, 0]),
           "black": ([-1, 0], [], [0, 0, 0, 1, 0]), "hat": ([-1, -1], [1], [0, 0, 0, 0, 1])}
@@ -49,20 +43,6 @@ def khai_rows():
     return rows
 
 
-def pack(depth, configured=None):
-    """A pack whose evaluator predicts the rows' stored vectors and scores them with khai's real retrieval task; its
-    analyzer's options are the binding configuration's ``gap_options`` (``configured``), then the Job's."""
-    options = RETRIEVAL.options({"trace_depth": depth})
-    analyzer = SimpleNamespace(model_id="m", pack=SimpleNamespace(manifest={"tasks": ["embedding.retrieval.v1"]}), task=SimpleNamespace(protocol="p"),
-                               options=lambda overrides=None: {**(configured or {}), **(overrides or {})})
-    choice = SimpleNamespace(name=Method.ASTRA_ATTRIBUTE, params=PARAMS)
-    evaluator = SimpleNamespace(
-        predictions=lambda rows, images: [{"embedding": np.asarray(r["embedding"], dtype=np.float32)} for r in rows],
-        measure=lambda rows, images, predictions: RETRIEVAL.score_all(rows, predictions, ScoringContext(options=options, resolved=RESOLVED)),
-        metrics=lambda measurements: RETRIEVAL.metrics(measurements))
-    return SimpleNamespace(gap_analyzer=analyzer, resolved=SimpleNamespace(method=lambda module: choice), evaluator=evaluator)
-
-
 class NativeRowTests(unittest.TestCase):
     def test_khai_rows_become_images_and_queries_without_any_pairs_fields(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -76,64 +56,47 @@ class NativeRowTests(unittest.TestCase):
         self.assertEqual(hat["requested"], {"accessory": ["hat"]})
         self.assertEqual(len({r["sample_id"] for r in rows}), len(rows))
 
-    def test_pairs_rows_are_still_read_as_before(self):
-        pair = {"dataset": "D", "query_type": "hard", "caption": "red top", "unique_name": "red.jpg", "image_path": "images/D/red.jpg",
-                "image_attr_values": [0, -1], "image_accessory_ids": [], "text_attr_values": [0, -1], "text_accessory_ids": []}
-        with tempfile.TemporaryDirectory() as folder:
-            (row,) = pas_trace.pas_rows([pair], pas_trace.Vocabulary(vocabulary(folder)))
-        self.assertEqual((row["image_id"], row["sample_id"]), ("D\timages/D/red.jpg", "red.jpg::hard::red top"))
-
     def test_measurements_give_each_query_its_ranking_and_other_rows_none(self):
-        measurements = RETRIEVAL.score_all(khai_rows(), [{"embedding": r["embedding"]} for r in khai_rows()],
-                                           ScoringContext(options=RETRIEVAL.options({"trace_depth": 3}), resolved=RESOLVED))
+        measurements = scored("astra.trace3", khai_rows(), [{"embedding": r["embedding"]} for r in khai_rows()],
+                              {"trace_depth": 3})
         found = pas_trace.measurement_predictions(measurements)
         self.assertEqual([f is None for f in found[:5]], [True] * 5)               # the gallery rows are not queries
         self.assertEqual((found[5]["top"][0], found[5]["gt"][0]), ("img-blue", "img-red"))   # a failed red-top query
         self.assertEqual((found[13]["top"][0], found[13]["gt"][0]), ("img-red", "img-red"))  # a satisfied one
 
     def test_measurements_without_a_ranking_name_the_option_to_set(self):
-        measurements = RETRIEVAL.score_all(khai_rows(), [{"embedding": r["embedding"]} for r in khai_rows()],
-                                           ScoringContext(resolved=RESOLVED))
+        measurements = scored("astra.default", khai_rows(), [{"embedding": r["embedding"]} for r in khai_rows()])
         with self.assertRaisesRegex(ValueError, "trace_depth"):
             pas_trace.measurement_predictions(measurements)
 
 
-class NativeFlowTests(unittest.TestCase):
-    def analyze(self, depth, **gap_options):
-        with tempfile.TemporaryDirectory() as folder:
-            manifest, output = Path(folder) / "rows.jsonl", Path(folder) / "out"
-            write_jsonl(manifest, khai_rows())
-            output.mkdir()
-            job = {"dataset": {"manifest": str(manifest), "images": folder},
-                   "options": {"gap_options": {"vocab_dir": str(vocabulary(folder)), "query_types": ["hard"], **gap_options}}}
-            result = flows.analyze(pack(depth), job, output)
-            return result, json.loads((output / flows.GAP_REPORT).read_text())
+REF = {"uri": "file:///fixture", "sha256": "a" * 64, "schema": "fixture.v1"}
 
-    def test_analyze_needs_no_trace_file_and_finds_the_failures_the_evaluator_counted(self):
-        result, report = self.analyze(10)
-        self.assertEqual((result["count"], sorted(f["slice"] for f in report["failures"])), (12, ["shoes=black", "top=red"]))
-        self.assertEqual((report["summary"]["failed_queries"], report["summary"]["vlm"]["verified"]), (12, False))
 
-    def test_without_a_ranking_in_the_measurements_the_flow_stops_and_says_which_option(self):
-        with self.assertRaisesRegex(ValueError, "trace_depth"):
-            self.analyze(0)
+class AnalysisFlowTests(unittest.TestCase):
+    """The ``astra_attribute`` choice of ``TaskAnalyzer``: one object of per-claim VLM rows beside the gap report."""
 
-    def test_the_binding_configuration_can_name_the_vocabulary(self):
-        """A ``mine`` Job carries no gap options of its own: the vocabulary comes from the binding's ``gap_options``."""
-        with tempfile.TemporaryDirectory() as folder:
-            manifest, output = Path(folder) / "rows.jsonl", Path(folder) / "out"
-            write_jsonl(manifest, khai_rows())
-            output.mkdir()
-            configured = {"vocab_dir": str(vocabulary(folder)), "query_types": ["hard"]}
-            result = flows.analyze(pack(10, configured), {"dataset": {"manifest": str(manifest), "images": folder}}, output)
-        self.assertEqual(result["count"], 12)
-
-    def test_the_vocabulary_is_still_required(self):
-        with tempfile.TemporaryDirectory() as folder:
-            manifest = Path(folder) / "rows.jsonl"
-            write_jsonl(manifest, khai_rows())
-            with self.assertRaisesRegex(ValueError, "vocab_dir"):
-                flows.analyze(pack(10), {"dataset": {"manifest": str(manifest), "images": folder}}, Path(folder))
+    def test_the_detailed_verdicts_leave_the_report_for_their_own_object(self):
+        task = tasks.get("embedding.retrieval.v1")
+        with tempfile.TemporaryDirectory() as directory:
+            context = SimpleNamespace(artifacts=JobArtifacts(Path(directory) / "inputs", Path(directory) / "outputs"),
+                                      workspace=Path(directory) / "workspace")
+            vocab = Path(directory) / "vocab"
+            vocab.mkdir()
+            params = {**AstraAttribute.defaults, "minimum_support": 2, "verify": False, "vocab_dir": str(vocabulary(vocab))}
+            context.resolved = SimpleNamespace(method=lambda module: SimpleNamespace(name="astra_attribute", params=params))
+            rows, predictions = khai_rows(), [{"embedding": r["embedding"]} for r in khai_rows()]
+            measurements = scored("astra.trace3", rows, predictions, {"trace_depth": 3})
+            records = [{"sample_id": task.sample_id(row), "row": row, "measurement": m} for row, m in zip(rows, measurements)]
+            request = {"schema_version": 1, "task_profile": task.id, "records": records,
+                       "options": {"query_types": ["hard"]},
+                       "context": {"dataset_role": "proxy", "checkpoint": REF, "dataset": REF, "predictions": REF,
+                                   "protocol": task.protocol}}
+            result = analyzer(task.id, "m").invoke_with_context(request, context)
+            detailed = context.artifacts.read_json(result["provenance"]["verdicts_detailed"])
+            report = context.artifacts.read_json(result["provenance"]["report"])
+            self.assertEqual(detailed, [])   # verify is off here: nothing checked, an empty object
+            self.assertNotIn("verdicts_detailed", report)
 
 
 if __name__ == "__main__":

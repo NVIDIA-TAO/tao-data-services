@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+# Options accepted by layout preparation services.
+check_disjoint:
+  type: object
+  required: [datasets]
+  properties:
+    datasets: {"type": "object"}
+    format: {"type": ["string", "null"]}
+check_embeddings:
+  type: object
+  required: [datasets, space]
+  properties:
+    datasets: {"type": "array", "items": {"type": "object"}}
+    space: {"type": "string"}
+probe:
+  type: object
+  required: [uri]
+  properties:
+    uri: {"type": "string"}
+    max_direct_bytes: {"type": "integer", "minimum": 0}
+profile:
+  type: object
+  required: [dataset]
+  properties:
+    dataset: {"type": "object"}
+snapshot:
+  type: object
+  required: [location, role, format]
+  properties:
+    location: {"type": "string"}
+    role: {"type": "string"}
+    format: {"type": "string"}

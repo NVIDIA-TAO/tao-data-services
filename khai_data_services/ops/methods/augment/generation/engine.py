@@ -20,14 +20,24 @@ import logging
 import random
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple
 
 from khai_data_services.ops.methods.augment.generation import prompts
 from khai_data_services.ops.methods.augment.generation.captions import compose
-from khai_data_services.ops.methods.augment.generation.clients import Editor, EndpointError, Generator, Verifier, image_ext
+from khai_data_services.ops.methods.augment.generation.clients import (
+    Editor,
+    EndpointError,
+    Generator,
+    Verifier,
+    image_ext,
+)
 from khai_data_services.ops.methods.augment.generation.policy import (
-    EDITABLE_ATTRS, NOT_EDITABLE_ATTRS, NOT_EDITABLE_VALUES, UNDRAWABLE, Policy,
+    EDITABLE_ATTRS,
+    NOT_EDITABLE_ATTRS,
+    NOT_EDITABLE_VALUES,
+    UNDRAWABLE,
+    Policy,
 )
 from khai_data_services.ops.methods.augment.generation.vocab import Vocab, norm
 
@@ -44,9 +54,9 @@ def sample_seed(run_seed: int, target_index: int, k: int) -> int:
     return int.from_bytes(digest[:4], "big") & 0x7FFFFFFF
 
 
-def to_jpeg(data: bytes, size: Optional[Tuple[int, int]] = None, max_height: Optional[int] = None) -> bytes:
+def to_jpeg(data: bytes, size: tuple[int, int] | None = None, max_height: int | None = None) -> bytes:
     """Re-encode as JPEG, optionally resized to ``size`` or down to ``max_height``."""
-    from PIL import Image  # pylint: disable=import-outside-toplevel
+    from PIL import Image  # noqa: PLC0415 -- Pillow is only needed when an image is decoded
 
     im = Image.open(io.BytesIO(data)).convert("RGB")
     if size:
@@ -62,7 +72,7 @@ class Engine:  # pylint: disable=too-many-instance-attributes
     """Runs one plan into ``out_dir``."""
 
     def __init__(self, vocab: Vocab, policy: Policy, out_dir, editor: Editor, generator: Generator,
-                 verifier: Optional[Verifier] = None, seed: int = 1, workers: int = 16, verify: str = "endpoint",
+                 verifier: Verifier | None = None, seed: int = 1, workers: int = 16, verify: str = "endpoint",
                  vary_person: bool = True, outfit_from_pool: bool = True, garment_cues: bool = True):
         self.vocab, self.policy, self.pool = vocab, policy, policy.pool
         self.out = Path(out_dir)
@@ -86,12 +96,12 @@ class Engine:  # pylint: disable=too-many-instance-attributes
             return "B"
         return "A" if self.pool and target["attr"] in EDITABLE_ATTRS else "B"
 
-    def jobs(self, plan: dict) -> List[dict]:
+    def jobs(self, plan: dict) -> list[dict]:
         """One job per sample; rule A jobs get a source crop (shuffled, without test identities)."""
         jobs = []
         for t_index, target in enumerate(plan["targets"]):
             rule = self.route(target)
-            candidates: List[dict] = []
+            candidates: list[dict] = []
             if rule == "A":
                 attr, visible = target["attr"], NEEDS_VISIBLE.get(target["attr"])
                 candidates = [r for r in self.pool
@@ -114,7 +124,7 @@ class Engine:  # pylint: disable=too-many-instance-attributes
         return jobs
 
     # ------------------------------------------------------------------ the two routes
-    def make_edit(self, job: dict) -> Tuple[bytes, Dict[str, str], dict]:
+    def make_edit(self, job: dict) -> tuple[bytes, dict[str, str], dict]:
         """Rule A: (edited JPEG at the source crop's size, requested values, info)."""
         src = job["source"]
         self.policy.assert_source_allowed(src)                                     # R2
@@ -130,7 +140,7 @@ class Engine:  # pylint: disable=too-many-instance-attributes
                 "accessory_ids": src.get("image_accessory_ids", []), "accessories": src.get("image_accessories", [])}
         return to_jpeg(edited, size=src["size"]), requested, info
 
-    def make_generation(self, job: dict) -> Tuple[bytes, Dict[str, str], dict]:
+    def make_generation(self, job: dict) -> tuple[bytes, dict[str, str], dict]:
         """Rule B: (generated image, requested values, info)."""
         rng = random.Random(job["seed"])
         requested = {}
@@ -194,7 +204,7 @@ class Engine:  # pylint: disable=too-many-instance-attributes
                                     random.Random(job["seed"])))
         return rec
 
-    def _verify(self, job: dict, image: bytes) -> Tuple[bytes, Optional[Dict[str, str]]]:
+    def _verify(self, job: dict, image: bytes) -> tuple[bytes, dict[str, str] | None]:
         """(training image, verifier answers or None). Generated scenes are cropped to their one person."""
         if self.verifier is None:
             # No detector without the verifier: a generated scene is kept whole (downscaled), see run_report notes.
@@ -216,7 +226,7 @@ class Engine:  # pylint: disable=too-many-instance-attributes
             return set()
         return {json.loads(line)["sample_id"] for line in self.manifest.read_text().splitlines() if line}
 
-    def run(self, plan: dict, on_record: Optional[Callable[[dict], None]] = None) -> List[dict]:
+    def run(self, plan: dict, on_record: Callable[[dict], None] | None = None) -> list[dict]:
         """Run every job not yet in the manifest; returns all manifest records."""
         done = self.done_ids()
         todo = [j for j in self.jobs(plan) if j["sample_id"] not in done]

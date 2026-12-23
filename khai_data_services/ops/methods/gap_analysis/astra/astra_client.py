@@ -110,7 +110,7 @@ def backoff_seconds(retry: int, fraction: float) -> float:
 
 def image_data_url(path: str, side: int) -> str:
     """The image at ``path`` shrunk to ``side`` pixels (longest side) as a base64 JPEG data URL."""
-    from PIL import Image
+    from PIL import Image  # noqa: PLC0415 -- Pillow is only needed when the first image is sent
 
     with Image.open(path) as image:
         image = image.convert("RGB")

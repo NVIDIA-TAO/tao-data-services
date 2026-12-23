@@ -10,7 +10,7 @@ from numbers import Real
 
 import numpy as np
 
-from khai_data_services.ops.tmm import nearest_cosine
+from .search import nearest_cosine
 
 from .index import PasPoolIndex, UNKNOWN_LABELS, integer
 

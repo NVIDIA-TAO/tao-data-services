@@ -1,14 +1,24 @@
 # khai-data-services: the data gear's model-free ops for the data container (its rules are khai's).
-# tao-core is this repository's tao-core submodule (khai/tao-khai, pinned): TAO_CORE names it; its khai/
-# folder is the `khai` project.
-TAO_CORE ?= ../tao-core
-KHAI = $(TAO_CORE)/khai
+# tao-core is this repository's pinned submodule: TAO_KHAI names
+# the checkout; its khai/ folder is the `khai` project.
+ifdef TAO_CORE
+$(warning TAO_CORE is deprecated: use TAO_KHAI to name the tao-core checkout)
+TAO_KHAI ?= $(TAO_CORE)
+endif
+TAO_KHAI ?= ../tao-core
+KHAI = $(TAO_KHAI)/khai
+# Where dev/dev-ops get `khai` from: the editable sibling when its project file is there, else
+# the pinned git revision (KHAI_REF). KHAI_SPEC overrides both, e.g. a built wheel
+# 'dist/khai-<version>-py3-none-any.whl[op]'; KHAI_INDEX_URL adds an --extra-index-url.
+KHAI_REF ?= khai/refactor-v0.2
+KHAI_SPEC ?= $(if $(wildcard $(KHAI)/pyproject.toml),-e $(KHAI)[op],khai[op]@git+https://github.com/NVIDIA-TAO/tao-core.git@$(KHAI_REF)\#subdirectory=khai)
+KHAI_INDEX = $(if $(KHAI_INDEX_URL),--extra-index-url $(KHAI_INDEX_URL),)
 PY ?= python3.12
 VERSION_OF = sed -n 's/^version = "\(.*\)"/\1/p'
 CONTRACT_OF = sed -n 's/^CONTRACT_VERSION = \([0-9][0-9]*\).*/\1/p'
-# `make wheels` builds the wheels in place, from this checkout, so a package that is a symlink (ops/tmm ->
-# ../../tao_tmm) is packaged as the checkout has it: with uv when it is installed, else with $(PY) and pip (UV= forces
-# pip). KHAI_DATA_IMAGE names the image `make image` builds and `make image-check` checks, as in the container tests.
+# `make wheels` builds the wheels in place, from the checkouts: with uv when it is installed, else with $(PY)
+# and pip (UV= forces pip). KHAI_DATA_IMAGE names the image `make image` builds and `make image-check`
+# checks, as in the container tests.
 UV := $(shell command -v uv 2>/dev/null)
 KHAI_DATA_IMAGE ?= khai-data:dev
 
@@ -39,9 +49,8 @@ CHECK_IMAGE = docker run --rm --network none --entrypoint python3 $(KHAI_DATA_IM
 
 .PHONY: dev test lint wheels image image-check
 dev:
-	@test -d $(KHAI) || { echo 'TAO_CORE has no khai/ folder (default ../tao-core): run git submodule update --init tao-core'; exit 1; }
 	uv venv --python 3.12 .venv
-	uv pip install --python .venv/bin/python -e "$(KHAI)[op]" -e ".[dev]"
+	uv pip install --python .venv/bin/python $(KHAI_SPEC) $(KHAI_INDEX) -e ".[dev]"
 
 test:
 	.venv/bin/python -m pytest tests

@@ -1,13 +1,14 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 """Gap analyzer for embedding.retrieval.v1: queries the embedding retrieves badly, and what it confuses them with."""
-from typing import Any
+from typing import Any, ClassVar
+
+from khai.op.api import Record
 
 from khai_data_services.ops.components.gap_analyzer import GapAnalyzer, Sample
-from khai.op.tasks.base import task_profile_of
-from khai.op.tasks.common import Record
+from khai_data_services.ops.tasks.settings import analyzer_settings
 
-GAP = task_profile_of(__name__).gap_analysis   # khai catalog: failure kinds, options, slices, version
+GAP = analyzer_settings(__file__)
 
 
 class RetrievalGapAnalyzer(GapAnalyzer):
@@ -21,7 +22,7 @@ class RetrievalGapAnalyzer(GapAnalyzer):
 
     version = GAP.version
     failure_kinds = tuple(GAP.failure_kinds)
-    default_options = dict(GAP.options)
+    default_options: ClassVar[dict[str, object]] = dict(GAP.options)
 
     def observations(self, sample: Sample, options: Record) -> list[tuple[str, float, dict[str, Any]]]:
         """``retrieval.miss_at_1`` and ``retrieval.low_ap`` of an evaluable query; none for any other row."""

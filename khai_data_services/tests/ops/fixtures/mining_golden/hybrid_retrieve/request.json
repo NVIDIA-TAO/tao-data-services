@@ -1,0 +1,1 @@
+{"exclude": ["9", "12"], "policy": {"candidate_multiplier": 10, "chunk_size": 256, "diversity_weight": 0.2, "duplicate_similarity": 1.0, "exploration_fraction": 0.0, "hard_min_similarity": -1.0, "max_samples": 3, "min_similarity": -0.9, "neighbors_per_query": 5, "similarity_step": 0.05}, "space": null}

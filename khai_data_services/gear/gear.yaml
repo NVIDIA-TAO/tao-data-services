@@ -1,0 +1,461 @@
+# The data gear. Each decision's answer and the result schema are generated
+# (scripts/make_declarations.py); the rest is written here.
+name: data_gear
+title: Data gear
+addresses:
+- task
+state:
+- iteration_settings
+- selection_source
+workflow: deft_mining
+stops:
+  routing_requires_review: needs_review
+  no_proxy_failures: no_gain
+  no_unused_training_candidates: no_data_left
+defaults:
+  values:
+    budget_splits:
+      teacher: 0.9
+      reserve: 0.1
+    embedding_roles:
+    - proxy
+    - mining_pool
+  schema:
+    type: object
+    required:
+    - budget_splits
+    - embedding_roles
+    additionalProperties: false
+    properties:
+      budget_splits:
+        description: The share of a revision's GPU budget per part of a stage of this
+          gear; the shares sum to 1.
+        type: object
+        required:
+        - teacher
+        - reserve
+        additionalProperties: false
+        properties:
+          teacher:
+            type: number
+            minimum: 0
+            maximum: 1
+            description: Improving the model with data.
+          reserve:
+            type: number
+            minimum: 0
+            maximum: 1
+            description: Retries and the final benchmark.
+      embedding_roles:
+        description: The dataset roles whose embeddings mining compares.
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          type: string
+          minLength: 1
+methods:
+  gap_analysis: task_metrics
+  mining: knn_embedding
+  auto_labeling: model_pseudo_label
+  augment: guided_augment
+result:
+  type: object
+  description: 'The data gear''s part of a stage result: the DEFT history, one entry
+    per round.'
+  properties:
+    rounds:
+      type: array
+      items:
+        type: object
+        description: 'One DEFT iteration: its root causes, the action taken, its effect
+          and its cost (``gpu_seconds``, wall time x GPUs, and ``execution_seconds``,
+          the time the plan''s budget counts), with the gear decisions answered in
+          it. Iteration 0 holds only the decisions outside an iteration.'
+        required:
+        - iteration
+        - baseline
+        - decisions
+        additionalProperties: false
+        properties:
+          iteration:
+            type: integer
+            minimum: 0
+          root_causes:
+            type: object
+            required:
+            - failures
+            - top_confusions
+            properties:
+              iteration:
+                type: integer
+                minimum: 1
+              dataset:
+                anyOf:
+                - type: object
+                - type: 'null'
+                properties:
+                  role:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+                  digest:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+              failures:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - kind
+              top_confusions:
+                type: array
+                maxItems: 5
+                items:
+                  type: object
+          action:
+            type: object
+            required:
+            - seeds
+            properties:
+              method: {}
+              min_similarity:
+                anyOf:
+                - type: number
+                - type: 'null'
+              max_samples:
+                anyOf:
+                - type: integer
+                  minimum: 0
+                - type: 'null'
+              top_k:
+                anyOf:
+                - type: integer
+                  minimum: 0
+                - type: 'null'
+              seeds:
+                type: integer
+                minimum: 0
+              selected:
+                anyOf:
+                - type: integer
+                  minimum: 0
+                - type: 'null'
+              similarity:
+                anyOf:
+                - type: object
+                  required:
+                  - min
+                  - max
+                - type: 'null'
+              training_rows:
+                anyOf:
+                - type: integer
+                  minimum: 0
+                - type: 'null'
+              epochs:
+                anyOf:
+                - type: integer
+                  minimum: 0
+                - type: 'null'
+          effect:
+            type: object
+            required:
+            - metric_before
+            - metric_after
+            - check
+            properties:
+              metric_before:
+                type: object
+                additionalProperties:
+                  type: number
+              metric_after:
+                type: object
+                additionalProperties:
+                  type: number
+              miss_at_1_before:
+                anyOf:
+                - type: object
+                  additionalProperties:
+                    type: integer
+                - type: 'null'
+              miss_at_1_after:
+                anyOf:
+                - type: object
+                  additionalProperties:
+                    type: integer
+                - type: 'null'
+              seeds_fixed:
+                anyOf:
+                - type: object
+                  additionalProperties:
+                    type: integer
+                - type: 'null'
+              map_change:
+                anyOf:
+                - type: object
+                - type: 'null'
+              kept:
+                anyOf:
+                - type: boolean
+                - type: 'null'
+              check:
+                type: object
+                required:
+                - reasons
+          baseline:
+            type: object
+            required:
+            - value
+            - metric
+            - evaluation
+            properties:
+              value:
+                anyOf:
+                - type: number
+                - type: 'null'
+              metric:
+                anyOf:
+                - type: string
+                - type: 'null'
+              evaluation:
+                type: object
+                required:
+                - step
+                - result
+                properties:
+                  step:
+                    type: string
+                  result: {}
+          cost:
+            type: object
+          decisions:
+            type: array
+            items:
+              type: object
+    baseline:
+      type: object
+      required:
+      - value
+      - metric
+      - evaluation
+      properties:
+        value:
+          anyOf:
+          - type: number
+          - type: 'null'
+        metric:
+          anyOf:
+          - type: string
+          - type: 'null'
+        evaluation:
+          type: object
+guide: 'A stage of this gear fine-tunes the attempt''s model (the teacher) in DEFT
+  rounds: it diagnoses the failures on the proxy set, mines pool samples near them,
+  trains, re-evaluates and keeps the better checkpoint. It then reports accuracy on
+  the proxy set and performance (latency, memory) on the deployment device. Choose
+  it when a task target (the KPI) is not met.
+
+  Judge the stage by its measured values against every target. KPI not met: propose
+  the next model. KPI met and a performance target (latency, memory) not met: a stage
+  of a gear that addresses the system, from this stage''s checkpoint. Every target
+  met: deploy this stage''s checkpoint (finish with candidate_found).
+
+  A revision may change the workflow''s iterations and epochs (for a model that supports_epochs),
+  the mining algorithm and its parameters under methods.mining, and the binding''s
+  config. The workflow, datasets, KPI and deployment always come from the plan.
+
+  The stage result''s rounds is the gear''s history: per iteration the root causes,
+  the action taken and the metric before and after. Report it with numbers only from
+  rounds.'
+decisions:
+  failure_modes:
+    component: decide.failure-modes
+    summary: Name the failure modes and root causes of the gap report's failure groups.
+    answer:
+      additionalProperties: true
+      description: 'The ``failure_modes`` answer: the failure modes and root causes
+        from the gap report.'
+      properties:
+        schema_version:
+          const: 1
+          type: integer
+        rationale:
+          minLength: 1
+          type: string
+        evidence:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        failure_modes:
+          items:
+            additionalProperties: true
+            type: object
+          minItems: 1
+          type: array
+      required:
+      - schema_version
+      - failure_modes
+      type: object
+    guide: The failure modes and their root causes, only from the groups in the gap
+      report.
+  iteration_settings:
+    component: decide.iteration.settings
+    summary: Choose an iteration's mining params and training epochs.
+    answer:
+      type: object
+      required:
+      - schema_version
+      - mining
+      additionalProperties: false
+      properties:
+        schema_version:
+          const: 1
+        rationale:
+          type: string
+        mining:
+          anyOf:
+          - additionalProperties: false
+            description: Complete nearest-neighbour parameters with the verified artifact-space
+              context.
+            properties:
+              top_k:
+                minimum: 1
+                type: integer
+              max_samples:
+                minimum: 1
+                type: integer
+              similarity_threshold:
+                maximum: 1
+                minimum: -1
+                type: number
+            required:
+            - top_k
+            - similarity_threshold
+            type: object
+          - additionalProperties: false
+            description: Failure-neighbor retrieval plus pool-wide uncertainty exploration.
+            properties:
+              max_samples:
+                description: 'Maximum samples selected across both strategies (None:
+                  no limit).'
+                minimum: 1
+                type: integer
+              neighbors_per_query:
+                description: Maximum accepted neighbors per failure query.
+                minimum: 1
+                type: integer
+              candidate_multiplier:
+                description: Candidate depth relative to neighbors_per_query.
+                minimum: 1
+                type: integer
+              min_similarity:
+                description: Initial cosine threshold for failure-neighbor retrieval.
+                maximum: 1
+                minimum: -1
+                type: number
+              hard_min_similarity:
+                description: Lowest allowed cosine threshold after retrieval relaxation.
+                maximum: 1
+                minimum: -1
+                type: number
+              similarity_step:
+                description: Cosine threshold decrement when retrieval is underfilled.
+                exclusiveMinimum: 0
+                type: number
+              duplicate_similarity:
+                description: Cosine similarity at which a candidate counts as a duplicate.
+                maximum: 1
+                minimum: -1
+                type: number
+              exploration_fraction:
+                description: Fraction of the total budget reserved for uncertainty
+                  exploration.
+                maximum: 1
+                minimum: 0
+                type: number
+              diversity_weight:
+                description: Novelty weight in exploration; remaining weight is uncertainty.
+                maximum: 1
+                minimum: 0
+                type: number
+            required:
+            - neighbors_per_query
+            - candidate_multiplier
+            - min_similarity
+            - hard_min_similarity
+            - similarity_step
+            - duplicate_similarity
+            - exploration_fraction
+            - diversity_weight
+            type: object
+          - additionalProperties: false
+            description: 'Pool pairs for each ``deterministic_v2`` gap''s confusion,
+              with the query''s other attributes unchanged:
+
+              positive ones (the asked value) and contrast ones (the confused value),
+              nearest by caption.'
+            properties:
+              neighbors_per_query:
+                minimum: 2
+                type: integer
+              max_samples:
+                minimum: 1
+                type: integer
+              vocab_dir:
+                minLength: 1
+                type: string
+            required:
+            - neighbors_per_query
+            type: object
+        epochs:
+          type: integer
+          minimum: 1
+    guide: 'Before an iteration mines: the mining params (`mining`, for the context''s
+      `method`) and, when asked, the training `epochs`. `knn_embedding`: `top_k` neighbours
+      kept per failing proxy sample, `max_samples` pool samples mined at most, `similarity_threshold`
+      the cosine a neighbour must reach. `hybrid_mining`: `max_samples` the iteration''s
+      budget, `neighbors_per_query` per failing sample, `min_similarity` the first
+      cosine a neighbour must reach, lowered by `similarity_step` down to `hard_min_similarity`
+      while the budget is not filled, `duplicate_similarity` above which a sample
+      counts as a copy, `candidate_multiplier`, and `exploration_fraction` / `diversity_weight`
+      (exploration stays 0 unless the model has a prompt bank). A failing text query
+      is about 0.15-0.25 similar to its images, a failing image 0.65-0.9: keep the
+      similarities on the scale of the seeds the proxy has. The context holds the
+      latest and the accepted evaluation''s metrics, whether each iteration was kept,
+      how many samples the last iteration mined and the failure shares. Mine fewer,
+      closer samples (lower `max_samples`, higher similarity) or train fewer epochs
+      when an iteration was not kept; widen mining when the last one mined little
+      and failures remain.'
+  routing:
+    component: route.failures
+    summary: Route each failure kind down one of the configured paths.
+    answer:
+      additionalProperties: true
+      description: 'The ``routing`` answer: an allowed fix per failure kind.'
+      properties:
+        schema_version:
+          const: 1
+          type: integer
+        rationale:
+          minLength: 1
+          type: string
+        evidence:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        routes:
+          additionalProperties:
+            type: string
+          type: object
+      required:
+      - schema_version
+      - routes
+      type: object
+    guide: "The fix for each failure kind (`routes`: kind \u2192 one of the configured\
+      \ paths, such as `mine`). Mining helps when the pool holds similar samples;\
+      \ augmentation suits photometric gaps (lighting, blur)."
+skill: khai-data-gear

@@ -5,7 +5,7 @@
 
 This folder is both the project root and the import package ``khai_data_services``, so its packages
 are found here and published under the ``khai_data_services.`` prefix. Tests, docs, docker, the
-skills' data and the agent-skill links are not packages, and this script is not a module of the
+agent skills' data are not packages, and this script is not a module of the
 package.
 """
 

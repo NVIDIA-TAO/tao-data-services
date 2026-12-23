@@ -6,10 +6,11 @@ for those confusions), run by the registered ``gap_analysis`` and ``mining`` met
 """
 from collections import defaultdict
 
-from khai.core.cv.schema.reports import GAP_REPORT_KIND
-from khai.core.cv.validation import content_id
-from khai.core.cv.vocab import COMPONENT_VERSION, IdPrefix
-from khai.op.documents import SCHEMA_VERSION
+from khai.core.cv.api import content_id
+from khai.core.cv.api import COMPONENT_VERSION
+from khai.op.api import SCHEMA_VERSION
+
+from khai_data_services.contracts import GAP_REPORT_KIND
 
 from .mining import attribute_vocab, find_gaps, mine_round
 from .selection import supported_roots
@@ -48,7 +49,7 @@ def _failures(report, vocab):
     for (kind, label), gaps in groups.items():
         gaps = sorted(gaps, key=lambda gap: (gap["ap"], gap["query_id"]))
         rows = [key for gap in gaps for key in samples[gap["query_id"]]]
-        failures.append({"id": content_id(IdPrefix.FAILURE, [kind, label]), "kind": kind, "slice": label,
+        failures.append({"id": content_id("failure", [kind, label]), "kind": kind, "slice": label,
                          "support": len(rows), "affected_count": len(rows), "affected_fraction": 1.0,
                          "priority_score": sum(1. - gap["ap"] for gap in gaps), "sample_ids": rows})
     failures.sort(key=lambda failure: (-failure["priority_score"], failure["id"]))

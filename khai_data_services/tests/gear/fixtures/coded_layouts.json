@@ -1,0 +1,7326 @@
+{
+ "recorded_from": {
+  "tao-khai": "629fc44426fd93564b275dea576bf828d6fb3a0f"
+ },
+ "three_rounds": {
+  "knn_embedding-False-policy-None": [
+   {
+    "step": "i1_route",
+    "known": 0,
+    "steps": [
+     {
+      "id": "i1_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 1,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "previous": null,
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": []
+       },
+       "ask": false
+      },
+      "part": "round"
+     },
+     {
+      "id": "i1_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        },
+        "false_alarm": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": false
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route"
+    },
+    "trained": [],
+    "kept": []
+   },
+   {
+    "step": "i1_select",
+    "known": 2,
+    "steps": [
+     {
+      "id": "i1_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i1_route",
+        "path": []
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i1_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": []
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i1_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": null,
+       "selection": {
+        "$from": "i1_select",
+        "path": []
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": []
+   },
+   {
+    "step": "i2_route",
+    "known": 4,
+    "steps": [
+     {
+      "id": "i2_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 2,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "previous": {
+        "$from": "i1_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i1_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": false
+      },
+      "part": "round"
+     },
+     {
+      "id": "i2_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        },
+        "false_alarm": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": false
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i2_select",
+    "known": 6,
+    "steps": [
+     {
+      "id": "i2_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i2_route",
+        "path": [],
+        "else": {
+         "$from": "i1_route",
+         "path": []
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i2_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i2_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i1_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i2_select",
+        "path": [],
+        "else": {
+         "$from": "i1_select",
+         "path": []
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_route",
+    "known": 8,
+    "steps": [
+     {
+      "id": "i3_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 3,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "previous": {
+        "$from": "i2_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         },
+         {
+          "$from": "i2_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i2_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": false
+      },
+      "part": "round"
+     },
+     {
+      "id": "i3_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        },
+        "false_alarm": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": false
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_select",
+    "known": 10,
+    "steps": [
+     {
+      "id": "i3_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i3_route",
+        "path": [],
+        "else": {
+         "$from": "i2_route",
+         "path": [],
+         "else": {
+          "$from": "i1_route",
+          "path": []
+         }
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i3_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        },
+        {
+         "$from": "i2_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i3_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i2_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i3_select",
+        "path": [],
+        "else": {
+         "$from": "i2_select",
+         "path": [],
+         "else": {
+          "$from": "i1_select",
+          "path": []
+         }
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i3_select",
+      "path": [],
+      "else": {
+       "$from": "i2_select",
+       "path": [],
+       "else": {
+        "$from": "i1_select",
+        "path": []
+       }
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i3_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i3_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i3_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   }
+  ],
+  "knn_embedding-False-policy-['miss']": [
+   {
+    "step": "i1_route",
+    "known": 0,
+    "steps": [
+     {
+      "id": "i1_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 1,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "previous": null,
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": []
+       },
+       "ask": false
+      },
+      "part": "round"
+     },
+     {
+      "id": "i1_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": false
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route"
+    },
+    "trained": [],
+    "kept": []
+   },
+   {
+    "step": "i1_select",
+    "known": 2,
+    "steps": [
+     {
+      "id": "i1_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i1_route",
+        "path": []
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i1_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": []
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i1_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": null,
+       "selection": {
+        "$from": "i1_select",
+        "path": []
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": []
+   },
+   {
+    "step": "i2_route",
+    "known": 4,
+    "steps": [
+     {
+      "id": "i2_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 2,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "previous": {
+        "$from": "i1_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i1_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": false
+      },
+      "part": "round"
+     },
+     {
+      "id": "i2_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": false
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i2_select",
+    "known": 6,
+    "steps": [
+     {
+      "id": "i2_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i2_route",
+        "path": [],
+        "else": {
+         "$from": "i1_route",
+         "path": []
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i2_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i2_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i1_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i2_select",
+        "path": [],
+        "else": {
+         "$from": "i1_select",
+         "path": []
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_route",
+    "known": 8,
+    "steps": [
+     {
+      "id": "i3_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 3,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "previous": {
+        "$from": "i2_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         },
+         {
+          "$from": "i2_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i2_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": false
+      },
+      "part": "round"
+     },
+     {
+      "id": "i3_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": false
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_select",
+    "known": 10,
+    "steps": [
+     {
+      "id": "i3_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i3_route",
+        "path": [],
+        "else": {
+         "$from": "i2_route",
+         "path": [],
+         "else": {
+          "$from": "i1_route",
+          "path": []
+         }
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i3_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        },
+        {
+         "$from": "i2_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i3_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i2_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i3_select",
+        "path": [],
+        "else": {
+         "$from": "i2_select",
+         "path": [],
+         "else": {
+          "$from": "i1_select",
+          "path": []
+         }
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i3_select",
+      "path": [],
+      "else": {
+       "$from": "i2_select",
+       "path": [],
+       "else": {
+        "$from": "i1_select",
+        "path": []
+       }
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i3_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i3_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i3_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   }
+  ],
+  "knn_embedding-False-agent-None": [
+   {
+    "step": "i1_route",
+    "known": 0,
+    "steps": [
+     {
+      "id": "i1_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 1,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "previous": null,
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": []
+       },
+       "ask": true
+      },
+      "part": "round"
+     },
+     {
+      "id": "i1_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        },
+        "false_alarm": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": true
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route"
+    },
+    "trained": [],
+    "kept": []
+   },
+   {
+    "step": "i1_select",
+    "known": 2,
+    "steps": [
+     {
+      "id": "i1_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i1_route",
+        "path": []
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i1_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": []
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i1_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": null,
+       "selection": {
+        "$from": "i1_select",
+        "path": []
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": []
+   },
+   {
+    "step": "i2_route",
+    "known": 4,
+    "steps": [
+     {
+      "id": "i2_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 2,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "previous": {
+        "$from": "i1_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i1_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": true
+      },
+      "part": "round"
+     },
+     {
+      "id": "i2_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        },
+        "false_alarm": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": true
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i2_select",
+    "known": 6,
+    "steps": [
+     {
+      "id": "i2_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i2_route",
+        "path": [],
+        "else": {
+         "$from": "i1_route",
+         "path": []
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i2_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i2_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i1_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i2_select",
+        "path": [],
+        "else": {
+         "$from": "i1_select",
+         "path": []
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_route",
+    "known": 8,
+    "steps": [
+     {
+      "id": "i3_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 3,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "previous": {
+        "$from": "i2_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         },
+         {
+          "$from": "i2_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i2_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": true
+      },
+      "part": "round"
+     },
+     {
+      "id": "i3_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        },
+        "false_alarm": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": true
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_select",
+    "known": 10,
+    "steps": [
+     {
+      "id": "i3_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i3_route",
+        "path": [],
+        "else": {
+         "$from": "i2_route",
+         "path": [],
+         "else": {
+          "$from": "i1_route",
+          "path": []
+         }
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i3_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        },
+        {
+         "$from": "i2_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i3_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i2_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i3_select",
+        "path": [],
+        "else": {
+         "$from": "i2_select",
+         "path": [],
+         "else": {
+          "$from": "i1_select",
+          "path": []
+         }
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i3_select",
+      "path": [],
+      "else": {
+       "$from": "i2_select",
+       "path": [],
+       "else": {
+        "$from": "i1_select",
+        "path": []
+       }
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i3_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i3_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i3_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   }
+  ],
+  "knn_embedding-False-agent-['miss']": [
+   {
+    "step": "i1_route",
+    "known": 0,
+    "steps": [
+     {
+      "id": "i1_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 1,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "previous": null,
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": []
+       },
+       "ask": true
+      },
+      "part": "round"
+     },
+     {
+      "id": "i1_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": true
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route"
+    },
+    "trained": [],
+    "kept": []
+   },
+   {
+    "step": "i1_select",
+    "known": 2,
+    "steps": [
+     {
+      "id": "i1_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i1_route",
+        "path": []
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i1_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": []
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i1_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": null,
+       "selection": {
+        "$from": "i1_select",
+        "path": []
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": []
+   },
+   {
+    "step": "i2_route",
+    "known": 4,
+    "steps": [
+     {
+      "id": "i2_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 2,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "previous": {
+        "$from": "i1_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i1_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": true
+      },
+      "part": "round"
+     },
+     {
+      "id": "i2_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": true
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i2_select",
+    "known": 6,
+    "steps": [
+     {
+      "id": "i2_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i2_route",
+        "path": [],
+        "else": {
+         "$from": "i1_route",
+         "path": []
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i2_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i2_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i1_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i2_select",
+        "path": [],
+        "else": {
+         "$from": "i1_select",
+         "path": []
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_route",
+    "known": 8,
+    "steps": [
+     {
+      "id": "i3_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 3,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "previous": {
+        "$from": "i2_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         },
+         {
+          "$from": "i2_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i2_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": true
+      },
+      "part": "round"
+     },
+     {
+      "id": "i3_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": true
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_select",
+    "known": 10,
+    "steps": [
+     {
+      "id": "i3_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i3_route",
+        "path": [],
+        "else": {
+         "$from": "i2_route",
+         "path": [],
+         "else": {
+          "$from": "i1_route",
+          "path": []
+         }
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i3_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        },
+        {
+         "$from": "i2_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i3_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i2_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i3_select",
+        "path": [],
+        "else": {
+         "$from": "i2_select",
+         "path": [],
+         "else": {
+          "$from": "i1_select",
+          "path": []
+         }
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i3_select",
+      "path": [],
+      "else": {
+       "$from": "i2_select",
+       "path": [],
+       "else": {
+        "$from": "i1_select",
+        "path": []
+       }
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i3_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i3_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i3_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   }
+  ],
+  "knn_embedding-True-policy-None": [
+   {
+    "step": "i1_route",
+    "known": 0,
+    "steps": [
+     {
+      "id": "i1_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 1,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "epochs": 3,
+       "previous": null,
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": []
+       },
+       "ask": false
+      },
+      "part": "round"
+     },
+     {
+      "id": "i1_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        },
+        "false_alarm": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": false
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route"
+    },
+    "trained": [],
+    "kept": []
+   },
+   {
+    "step": "i1_select",
+    "known": 2,
+    "steps": [
+     {
+      "id": "i1_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i1_route",
+        "path": []
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i1_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": []
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i1_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": null,
+       "selection": {
+        "$from": "i1_select",
+        "path": []
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": []
+   },
+   {
+    "step": "i2_route",
+    "known": 4,
+    "steps": [
+     {
+      "id": "i2_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 2,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "epochs": 3,
+       "previous": {
+        "$from": "i1_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i1_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": false
+      },
+      "part": "round"
+     },
+     {
+      "id": "i2_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        },
+        "false_alarm": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": false
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i2_select",
+    "known": 6,
+    "steps": [
+     {
+      "id": "i2_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i2_route",
+        "path": [],
+        "else": {
+         "$from": "i1_route",
+         "path": []
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i2_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i2_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i1_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i2_select",
+        "path": [],
+        "else": {
+         "$from": "i1_select",
+         "path": []
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_route",
+    "known": 8,
+    "steps": [
+     {
+      "id": "i3_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 3,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "epochs": 3,
+       "previous": {
+        "$from": "i2_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         },
+         {
+          "$from": "i2_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i2_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": false
+      },
+      "part": "round"
+     },
+     {
+      "id": "i3_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        },
+        "false_alarm": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": false
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_select",
+    "known": 10,
+    "steps": [
+     {
+      "id": "i3_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i3_route",
+        "path": [],
+        "else": {
+         "$from": "i2_route",
+         "path": [],
+         "else": {
+          "$from": "i1_route",
+          "path": []
+         }
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i3_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        },
+        {
+         "$from": "i2_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i3_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i2_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i3_select",
+        "path": [],
+        "else": {
+         "$from": "i2_select",
+         "path": [],
+         "else": {
+          "$from": "i1_select",
+          "path": []
+         }
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i3_select",
+      "path": [],
+      "else": {
+       "$from": "i2_select",
+       "path": [],
+       "else": {
+        "$from": "i1_select",
+        "path": []
+       }
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i3_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i3_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i3_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   }
+  ],
+  "knn_embedding-True-policy-['miss']": [
+   {
+    "step": "i1_route",
+    "known": 0,
+    "steps": [
+     {
+      "id": "i1_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 1,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "epochs": 3,
+       "previous": null,
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": []
+       },
+       "ask": false
+      },
+      "part": "round"
+     },
+     {
+      "id": "i1_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": false
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route"
+    },
+    "trained": [],
+    "kept": []
+   },
+   {
+    "step": "i1_select",
+    "known": 2,
+    "steps": [
+     {
+      "id": "i1_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i1_route",
+        "path": []
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i1_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": []
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i1_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": null,
+       "selection": {
+        "$from": "i1_select",
+        "path": []
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": []
+   },
+   {
+    "step": "i2_route",
+    "known": 4,
+    "steps": [
+     {
+      "id": "i2_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 2,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "epochs": 3,
+       "previous": {
+        "$from": "i1_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i1_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": false
+      },
+      "part": "round"
+     },
+     {
+      "id": "i2_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": false
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i2_select",
+    "known": 6,
+    "steps": [
+     {
+      "id": "i2_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i2_route",
+        "path": [],
+        "else": {
+         "$from": "i1_route",
+         "path": []
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i2_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i2_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i1_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i2_select",
+        "path": [],
+        "else": {
+         "$from": "i1_select",
+         "path": []
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_route",
+    "known": 8,
+    "steps": [
+     {
+      "id": "i3_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 3,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "epochs": 3,
+       "previous": {
+        "$from": "i2_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         },
+         {
+          "$from": "i2_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i2_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": false
+      },
+      "part": "round"
+     },
+     {
+      "id": "i3_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": false
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_select",
+    "known": 10,
+    "steps": [
+     {
+      "id": "i3_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i3_route",
+        "path": [],
+        "else": {
+         "$from": "i2_route",
+         "path": [],
+         "else": {
+          "$from": "i1_route",
+          "path": []
+         }
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i3_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        },
+        {
+         "$from": "i2_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i3_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i2_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i3_select",
+        "path": [],
+        "else": {
+         "$from": "i2_select",
+         "path": [],
+         "else": {
+          "$from": "i1_select",
+          "path": []
+         }
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i3_select",
+      "path": [],
+      "else": {
+       "$from": "i2_select",
+       "path": [],
+       "else": {
+        "$from": "i1_select",
+        "path": []
+       }
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i3_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i3_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i3_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   }
+  ],
+  "knn_embedding-True-agent-None": [
+   {
+    "step": "i1_route",
+    "known": 0,
+    "steps": [
+     {
+      "id": "i1_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 1,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "epochs": 3,
+       "previous": null,
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": []
+       },
+       "ask": true
+      },
+      "part": "round"
+     },
+     {
+      "id": "i1_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        },
+        "false_alarm": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": true
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route"
+    },
+    "trained": [],
+    "kept": []
+   },
+   {
+    "step": "i1_select",
+    "known": 2,
+    "steps": [
+     {
+      "id": "i1_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i1_route",
+        "path": []
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i1_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": []
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i1_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": null,
+       "selection": {
+        "$from": "i1_select",
+        "path": []
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": []
+   },
+   {
+    "step": "i2_route",
+    "known": 4,
+    "steps": [
+     {
+      "id": "i2_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 2,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "epochs": 3,
+       "previous": {
+        "$from": "i1_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i1_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": true
+      },
+      "part": "round"
+     },
+     {
+      "id": "i2_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        },
+        "false_alarm": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": true
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i2_select",
+    "known": 6,
+    "steps": [
+     {
+      "id": "i2_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i2_route",
+        "path": [],
+        "else": {
+         "$from": "i1_route",
+         "path": []
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i2_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i2_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i1_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i2_select",
+        "path": [],
+        "else": {
+         "$from": "i1_select",
+         "path": []
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_route",
+    "known": 8,
+    "steps": [
+     {
+      "id": "i3_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 3,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "epochs": 3,
+       "previous": {
+        "$from": "i2_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         },
+         {
+          "$from": "i2_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i2_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": true
+      },
+      "part": "round"
+     },
+     {
+      "id": "i3_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        },
+        "false_alarm": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": true
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_select",
+    "known": 10,
+    "steps": [
+     {
+      "id": "i3_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i3_route",
+        "path": [],
+        "else": {
+         "$from": "i2_route",
+         "path": [],
+         "else": {
+          "$from": "i1_route",
+          "path": []
+         }
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i3_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        },
+        {
+         "$from": "i2_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i3_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i2_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i3_select",
+        "path": [],
+        "else": {
+         "$from": "i2_select",
+         "path": [],
+         "else": {
+          "$from": "i1_select",
+          "path": []
+         }
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i3_select",
+      "path": [],
+      "else": {
+       "$from": "i2_select",
+       "path": [],
+       "else": {
+        "$from": "i1_select",
+        "path": []
+       }
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i3_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i3_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i3_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   }
+  ],
+  "knn_embedding-True-agent-['miss']": [
+   {
+    "step": "i1_route",
+    "known": 0,
+    "steps": [
+     {
+      "id": "i1_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 1,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "epochs": 3,
+       "previous": null,
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": []
+       },
+       "ask": true
+      },
+      "part": "round"
+     },
+     {
+      "id": "i1_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i1_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": true
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route"
+    },
+    "trained": [],
+    "kept": []
+   },
+   {
+    "step": "i1_select",
+    "known": 2,
+    "steps": [
+     {
+      "id": "i1_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i1_route",
+        "path": []
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i1_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": []
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i1_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": null,
+       "selection": {
+        "$from": "i1_select",
+        "path": []
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i1_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i1_route",
+      "path": []
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i1_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": []
+   },
+   {
+    "step": "i2_route",
+    "known": 4,
+    "steps": [
+     {
+      "id": "i2_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 2,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "epochs": 3,
+       "previous": {
+        "$from": "i1_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i1_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": true
+      },
+      "part": "round"
+     },
+     {
+      "id": "i2_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i2_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": true
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i1_select",
+      "path": []
+     },
+     "accumulated_selection": {
+      "$from": "i1_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i1_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i2_select",
+    "known": 6,
+    "steps": [
+     {
+      "id": "i2_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i2_route",
+        "path": [],
+        "else": {
+         "$from": "i1_route",
+         "path": []
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i2_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i2_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i1_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i2_select",
+        "path": [],
+        "else": {
+         "$from": "i1_select",
+         "path": []
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i2_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i2_route",
+      "path": [],
+      "else": {
+       "$from": "i1_route",
+       "path": []
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i2_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_route",
+    "known": 8,
+    "steps": [
+     {
+      "id": "i3_route_settings",
+      "component": "decide.iteration.settings",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "round": 3,
+       "rounds": 3,
+       "method": "knn_embedding",
+       "configuration": {
+        "embedding_space": "space.v1",
+        "top_k": 5,
+        "max_samples": 100,
+        "similarity_threshold": 0.0
+       },
+       "epochs": 3,
+       "previous": {
+        "$from": "i2_route_settings",
+        "path": []
+       },
+       "evidence": {
+        "report": {
+         "$from": "gap",
+         "path": []
+        },
+        "kept": [
+         {
+          "$from": "i1_best",
+          "path": [
+           "accepted"
+          ]
+         },
+         {
+          "$from": "i2_best",
+          "path": [
+           "accepted"
+          ]
+         }
+        ],
+        "selected": {
+         "$from": "i2_select",
+         "path": [
+          "count"
+         ]
+        }
+       },
+       "ask": true
+      },
+      "part": "round"
+     },
+     {
+      "id": "i3_route",
+      "component": "route.failures",
+      "version": "1.0.0",
+      "input": {
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "rules": {
+        "miss": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "paths": {
+        "mine": {
+         "component_id": "select.annotated.embedding-neighbors",
+         "version": "1.0.0",
+         "configuration": {
+          "$from": "i3_route_settings",
+          "path": [
+           "configuration"
+          ]
+         }
+        }
+       },
+       "ask": true
+      },
+      "stop_if": [
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "needs_review",
+        "reason": "routing_requires_review"
+       },
+       {
+        "path": [
+         "status"
+        ],
+        "op": "eq",
+        "value": "no_action",
+        "reason": "no_proxy_failures"
+       }
+      ],
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i2_select",
+      "path": [],
+      "else": {
+       "$from": "i1_select",
+       "path": []
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i2_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i2_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   },
+   {
+    "step": "i3_select",
+    "known": 10,
+    "steps": [
+     {
+      "id": "i3_select",
+      "component": "select.annotated.embedding-neighbors",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "report": {
+        "$from": "gap",
+        "path": []
+       },
+       "routing": {
+        "$from": "i3_route",
+        "path": [],
+        "else": {
+         "$from": "i2_route",
+         "path": [],
+         "else": {
+          "$from": "i1_route",
+          "path": []
+         }
+        }
+       },
+       "proxy": {
+        "uri": "file:///proxy"
+       },
+       "pool": {
+        "uri": "file:///mining_pool"
+       },
+       "heldout": [
+        {
+         "uri": "file:///benchmark"
+        }
+       ],
+       "configuration": {
+        "$from": "i3_route_settings",
+        "path": [
+         "configuration"
+        ]
+       },
+       "exclude": [
+        {
+         "$from": "i1_select",
+         "path": [
+          "sample_ids"
+         ]
+        },
+        {
+         "$from": "i2_select",
+         "path": [
+          "sample_ids"
+         ]
+        }
+       ]
+      },
+      "stop_if": [
+       {
+        "path": [
+         "count"
+        ],
+        "op": "eq",
+        "value": 0,
+        "reason": "no_unused_training_candidates"
+       }
+      ],
+      "part": "round"
+     },
+     {
+      "id": "i3_select_accumulate",
+      "component": "select.accumulated",
+      "version": "1.0.0",
+      "input": {
+       "schema_version": 1,
+       "previous": {
+        "$from": "i2_select_accumulate",
+        "path": []
+       },
+       "selection": {
+        "$from": "i3_select",
+        "path": [],
+        "else": {
+         "$from": "i2_select",
+         "path": [],
+         "else": {
+          "$from": "i1_select",
+          "path": []
+         }
+        }
+       }
+      },
+      "part": "round"
+     }
+    ],
+    "slots": {
+     "checkpoint": {
+      "uri": "file:///start.pth"
+     },
+     "start": {
+      "uri": "file:///start.pth"
+     },
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "iteration_settings": {
+      "$from": "i3_route_settings",
+      "path": []
+     },
+     "routing": {
+      "$from": "i3_route",
+      "path": [],
+      "else": {
+       "$from": "i2_route",
+       "path": [],
+       "else": {
+        "$from": "i1_route",
+        "path": []
+       }
+      }
+     },
+     "selection": {
+      "$from": "i3_select",
+      "path": [],
+      "else": {
+       "$from": "i2_select",
+       "path": [],
+       "else": {
+        "$from": "i1_select",
+        "path": []
+       }
+      }
+     },
+     "accumulated_selection": {
+      "$from": "i3_select_accumulate",
+      "path": []
+     }
+    },
+    "sources": {
+     "routing": "i3_route",
+     "selection": "i3_select"
+    },
+    "trained": [
+     {
+      "$from": "i1_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i2_select",
+      "path": [
+       "sample_ids"
+      ]
+     },
+     {
+      "$from": "i3_select",
+      "path": [
+       "sample_ids"
+      ]
+     }
+    ],
+    "kept": [
+     {
+      "$from": "i1_best",
+      "path": [
+       "accepted"
+      ]
+     },
+     {
+      "$from": "i2_best",
+      "path": [
+       "accepted"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "mine_before_route": {
+  "step": "select",
+  "known": 0,
+  "steps": [
+   {
+    "id": "select",
+    "component": "select.annotated.embedding-neighbors",
+    "version": "1.0.0",
+    "input": {
+     "schema_version": 1,
+     "report": {
+      "$from": "gap",
+      "path": []
+     },
+     "routing": {
+      "$from": "routed",
+      "path": []
+     },
+     "proxy": {
+      "uri": "file:///proxy"
+     },
+     "pool": {
+      "uri": "file:///mining_pool"
+     },
+     "heldout": [
+      {
+       "uri": "file:///benchmark"
+      }
+     ],
+     "configuration": {
+      "embedding_space": "space.v1",
+      "top_k": 5,
+      "max_samples": 100,
+      "similarity_threshold": 0.0
+     },
+     "exclude": []
+    },
+    "stop_if": [
+     {
+      "path": [
+       "count"
+      ],
+      "op": "eq",
+      "value": 0,
+      "reason": "no_unused_training_candidates"
+     }
+    ],
+    "part": "round"
+   },
+   {
+    "id": "select_accumulate",
+    "component": "select.accumulated",
+    "version": "1.0.0",
+    "input": {
+     "schema_version": 1,
+     "previous": null,
+     "selection": {
+      "$from": "select",
+      "path": []
+     }
+    },
+    "part": "round"
+   }
+  ],
+  "slots": {
+   "checkpoint": {
+    "uri": "file:///start.pth"
+   },
+   "start": {
+    "uri": "file:///start.pth"
+   },
+   "report": {
+    "$from": "gap",
+    "path": []
+   },
+   "routing": {
+    "$from": "routed",
+    "path": []
+   },
+   "selection": {
+    "$from": "select",
+    "path": []
+   },
+   "accumulated_selection": {
+    "$from": "select_accumulate",
+    "path": []
+   }
+  },
+  "sources": {
+   "selection": "select"
+  },
+  "trained": [
+   {
+    "$from": "select",
+    "path": [
+     "sample_ids"
+    ]
+   }
+  ],
+  "kept": []
+ },
+ "prepare": {
+  "knn_embedding": [
+   {
+    "operation": "check_embeddings",
+    "options": {
+     "datasets": [
+      {
+       "uri": "file:///proxy"
+      },
+      {
+       "uri": "file:///mining_pool"
+      }
+     ],
+     "space": "space.v1"
+    }
+   }
+  ],
+  "hybrid_mining": []
+ },
+ "job_components": {
+  "inspect.pool.remaining": "profile"
+ }
+}

@@ -1,0 +1,1 @@
+{"exclude": ["9", "12"], "policy": {"max_samples": 5, "similarity_threshold": -1.0, "top_k": 2}, "space": "siglip2.siglip2-base-patch16-224.image_text.v2"}

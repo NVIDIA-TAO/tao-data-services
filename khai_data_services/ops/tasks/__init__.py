@@ -1,15 +1,16 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Task-specific data operations, grouped by task category and name.
+"""The task gap analyzers this stack provides: one ``<category>/<name>/gap_analyzer.py`` per task profile.
 
-Task scoring lives in ``khai.op.tasks``. This stack registers each profile's
-``<category>/<name>/gap_analyzer.py`` for ``Task.gap_analyzer`` and the ``analyze`` job.
+The task's scoring stays in ``khai.op.tasks``; its analyzer lives here, registered for
+``Task.gap_analyzer`` and offered as the ``analyze`` Job's components (``khai_data_services.ops.analyzers``).
 Embedding retrieval also provides PAS mining and archive replay under ``embedding/retrieval/pas/``.
 
 A task's ``deterministic_v2`` gap analysis and mining live in its own package: ``DETERMINISTIC_V2`` lists them by task
 profile, and ``deterministic_v2`` picks the first whose ``applies(rows)`` accepts the Job's data. Each one provides
 ``gap_report(request, params)`` and ``select(request, params)``; adding a task needs no flow change. Their ``encode``
-is the pack's ``embed``, or ``known_vectors`` over vectors already computed (the analyzed evaluation's).
+is the bound model's ``embed`` Job's output, or ``known_vectors`` over vectors already computed (the analyzed
+evaluation's).
 """
 from importlib import import_module
 

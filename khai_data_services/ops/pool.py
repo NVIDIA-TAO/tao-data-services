@@ -5,10 +5,10 @@
 The runner's ``check_pool`` step stops the data gear when the count is zero (``annotated_pool_exhausted``). The identity
 policy it reports is the Job's (``options.pool.identity_policy``, resolved by the host).
 """
-from khai.op.documents import SCHEMA_VERSION
-from khai.core.cv.schema import ComponentDescriptor
-from khai.core.cv.vocab import COMPONENT_VERSION, ComponentId, ComponentKind, Role
-from khai.op.datasets import dataset_rows
+from khai.core.cv.api import ComponentDescriptor
+from khai.core.cv.api import COMPONENT_VERSION, ComponentKind, Role
+from khai.op.api import dataset_rows
+from khai.op.api import SCHEMA_VERSION
 
 
 class ReuseGate:
@@ -16,7 +16,7 @@ class ReuseGate:
     diagnosis, so an exhausted pool stops early.
     """
 
-    descriptor = ComponentDescriptor(id=ComponentId.POOL_CHECKER, version=COMPONENT_VERSION, kind=ComponentKind.CHECKER,
+    descriptor = ComponentDescriptor(id="inspect.pool.remaining", version=COMPONENT_VERSION, kind=ComponentKind.CHECKER,
                                      description="Count unused annotated sample identities before proxy diagnosis.")
 
     def invoke_with_context(self, request, context):

@@ -13,16 +13,20 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from khai.op.documents import SCHEMA_VERSION
-from khai.core.cv.validation import content_id
-from khai.core.cv.schema.reports import GAP_REPORT_KIND, RANKING_POLICY
-from khai.core.cv.vocab import COMPONENT_VERSION, ErrorCode, IdPrefix, Method, Module
-from khai.core.errors import ValidationError
-from khai.op.components.base import Component, UnsupportedOperation
+from khai.core.cv.api import content_id
+from khai.core.cv.api import COMPONENT_VERSION, ErrorCode
+from khai.core.cv.api import ValidationError
+from khai.op.api import Component, UnsupportedOperation
+from khai.op.api import SCHEMA_VERSION
+
+from khai_data_services.contracts import GAP_REPORT_KIND, RANKING_POLICY
+from khai_data_services.ops.modules import Module
 
 Row = Mapping[str, Any]
 Observation = tuple[str, float, dict[str, Any]]   # (failure kind, severity >= 0, evidence)
 GroupKey = tuple[str, str | None]                 # (failure kind, slice selector; None: every sample)
+
+TASK_METRICS = "task_metrics"   # the gap-analysis method the task analyzers implement
 
 
 @dataclass(frozen=True)
@@ -65,7 +69,7 @@ def _failure_groups(observed: Iterable[tuple[str, list[Observation], Mapping[str
 
 def _failure_id(kind: str, selector: str | None) -> str:
     """The content id of one failure group: the same kind and slice give the same id in every report."""
-    return content_id(IdPrefix.FAILURE, [kind, selector])
+    return content_id("failure", [kind, selector])
 
 
 class GapAnalyzer(Component):
@@ -76,7 +80,7 @@ class GapAnalyzer(Component):
     version = COMPONENT_VERSION
     minimum_support = None   # A request's override of the Job's minimum support (None: the Job's).
     failure_kinds = ()       # Kinds this analyzer can report (documentation and validation).
-    default_options = {}     # Analysis options; the pack config's ``gap_options`` overrides them.
+    default_options = {}     # Analysis options; a request's ``gap_options`` overrides them.
     current_options = None   # Options of the analysis in progress (for ``slices``).
 
     def ranking(self) -> dict[str, Any]:
@@ -85,15 +89,15 @@ class GapAnalyzer(Component):
         Raises ``ValidationError`` (``unknown_method``) when the Job names another gap-analysis method.
         """
         choice = self.resolved.method(Module.GAP_ANALYSIS)
-        if choice.name != Method.TASK_METRICS:
+        if choice.name != TASK_METRICS:
             raise ValidationError(ErrorCode.UNKNOWN_METHOD.value,
-                                  f"The task's gap analyzer implements gap_analysis.{Method.TASK_METRICS.value}, not {choice.name}")
+                                  f"The task's gap analyzer implements gap_analysis.{TASK_METRICS}, not {choice.name}")
         support = choice.params["minimum_support"] if self.minimum_support is None else self.minimum_support
         return {"threshold": choice.params["hardness_threshold"], "minimum_support": support}
 
     def options(self, overrides: Mapping[str, Any] | None = None) -> dict[str, Any]:
-        """Defaults, then the pack config's ``gap_options``, then ``overrides``."""
-        return {**self.default_options, **self.config.get("gap_options", {}), **(overrides or {})}
+        """Defaults, then ``overrides`` (the request's analysis options)."""
+        return {**self.default_options, **(overrides or {})}
 
     def observations(self, sample: Sample, options: Mapping[str, Any]) -> list[Observation]:
         """``[(kind, severity >= 0, evidence)]`` for one sample; severity 0 means "observed, not failing"."""

@@ -7,10 +7,12 @@ from pathlib import Path
 import tempfile
 import unittest
 
+import numpy as np
+
 from khai.core.cv.vocab import ErrorCode, Operation
 from khai.core.errors import ValidationError
-from khai_data_services.ops.services import SERVICES, snapshot_dataset
-from khai.op.datasets import DatasetKind, dataset_rows, require_disjoint
+from khai_data_services.ops.services import SERVICES, check_embeddings, profile_rows, snapshot_dataset
+from khai.op.datasets import DatasetKind, dataset_index, dataset_rows, load_embeddings, require_disjoint, to_columnar
 from khai.op.jobs.jobs import JobArtifacts
 from support import REGION, mgd_datasets
 
@@ -51,6 +53,64 @@ class DatasetTests(unittest.TestCase):
             reference = snapshot_dataset(artifacts, root / "data", DatasetKind("proxy", "mgd.referring"))
             with self.assertRaisesRegex(ValueError, "mgd.referring"):
                 dataset_rows(artifacts, reference)
+
+
+    def test_columnar_embeddings_are_snapshotted_loaded_profiled_and_checked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            artifacts = JobArtifacts(root / "inputs", root / "outputs")
+            mgd_datasets(artifacts, root / "data")
+            kind = DatasetKind("proxy", "mgd.referring")
+            inline = dataset_index(artifacts, snapshot_dataset(artifacts, root / "data/proxy", kind))
+            to_columnar(root / "data/proxy", "mgd.referring", "siglip2")
+            columnar = dataset_index(artifacts, snapshot_dataset(artifacts, root / "data/proxy", kind))
+            self.assertTrue({"embeddings.npy", "sample_ids.json", "embeddings.json"} <= set(columnar[0]["files"]))
+            self.assertTrue(all("embedding" not in row for row in columnar[1].values()))
+            loaded = load_embeddings(artifacts, columnar[0], columnar[1])
+            for key, row in load_embeddings(artifacts, inline[0], inline[1]).items():   # the same vectors in both forms
+                self.assertEqual(loaded[key]["embedding_space"], row["embedding_space"])
+                np.testing.assert_allclose(loaded[key]["embedding"], np.asarray(row["embedding"]) / np.linalg.norm(row["embedding"]))
+            profile = profile_rows(artifacts, columnar)
+            self.assertEqual((profile["embedding_count"], profile["embedding_spaces"]), (2, ["fixture-v1"]))
+            check_embeddings(artifacts, [inline, columnar], "fixture-v1")
+            with self.assertRaisesRegex(ValueError, "pinned space other"):
+                check_embeddings(artifacts, [columnar], "other")
+
+    def test_malformed_columnar_embeddings_are_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            artifacts = JobArtifacts(root / "inputs", root / "outputs")
+            mgd_datasets(artifacts, root / "data")
+            data, kind = root / "data/proxy", DatasetKind("proxy", "mgd.referring")
+            to_columnar(data, "mgd.referring")
+            manifest, ids = (data / "annotations.jsonl").read_text(), (data / "sample_ids.json").read_text()
+
+            def refused(message):
+                with self.assertRaisesRegex(ValueError, message):
+                    check_embeddings(artifacts, [dataset_index(artifacts, snapshot_dataset(artifacts, data, kind))], "fixture-v1")
+
+            (data / "sample_ids.json").write_text(json.dumps(json.loads(ids)[:1]))
+            refused("one row for each of 1 sample ids")
+            (data / "sample_ids.json").write_text(json.dumps([json.loads(ids)[0], "unknown"]))
+            refused("the manifest lacks")
+            (data / "sample_ids.json").write_text(ids)
+            first, rest = manifest.split("\n", 1)
+            (data / "annotations.jsonl").write_text(json.dumps({**json.loads(first), "embedding": [1, 0]}) + "\n" + rest)
+            refused("both a columnar and a per-row")
+            (data / "annotations.jsonl").write_text(json.dumps({**json.loads(first), "embedding_space": "x"}) + "\n" + rest)
+            refused("another embedding space")
+            (data / "annotations.jsonl").write_text(manifest)
+            document = json.loads((data / "embeddings.json").read_text())
+            (data / "embeddings.json").write_text(json.dumps({**document, "dim": 3}))
+            refused("states 2x3")
+            (data / "embeddings.json").write_text(json.dumps({**document, "normalized": True}))
+            check_embeddings(artifacts, [dataset_index(artifacts, snapshot_dataset(artifacts, data, kind))], "fixture-v1")  # [1, 0] rows are unit
+            (data / "embeddings.npy").write_bytes(b"")
+            np.save(data / "embeddings.npy", np.float32([[2, 0], [2, 0]]), allow_pickle=False)
+            refused("declared normalized")
+            (data / "embeddings.json").unlink()
+            with self.assertRaisesRegex(ValueError, "need all of"):
+                snapshot_dataset(artifacts, data, kind)
 
 
     def test_check_disjoint_reports_every_overlapping_pair_in_one_error(self):
