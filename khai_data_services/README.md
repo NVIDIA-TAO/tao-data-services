@@ -2,8 +2,8 @@
 
 The KHAI data gear's ops: the `data` stack plug-in — gap analysis, mining, augmentation,
 generation, auto-labeling, verification and the dataset services. The data gear's steps and
-decisions (what the host's workflow runner builds) are khai's own,
-`khai.harness.cv.runner.gears.data_gear` in tao-khai.
+decisions are khai's own: the step cards and the workflow file in `khai/skills/deft*/`, and
+`khai.harness.cv.deft`, in tao-khai.
 
 - `ops/` runs in the data container: it may import `khai.core.cv` and `khai.op`; never
   `khai.harness`, another gear package or PyTorch — the data ops are model-free.
