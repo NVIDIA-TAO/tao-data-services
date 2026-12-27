@@ -4,6 +4,7 @@
 import json
 import tempfile
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -189,6 +190,24 @@ class AstraAnalyzerTests(unittest.TestCase):
         (cause,) = ledger["causes"].values()
         self.assertEqual(cause["suggestion"], {"action": None, "source": "vlm_unusable",
                                                "reason": "the advice call failed: HTTP 500: the server is down"})
+
+    def test_a_round_that_finds_no_weak_group_ends_well_and_keeps_the_ledger_of_the_rounds_before(self):
+        snapshot, records = self.dataset()
+        first = self.analyze(self.request(snapshot, records))
+        repaired = deepcopy(records)
+        for record in repaired:
+            if record["measurement"].get("top_ids"):
+                record["measurement"]["top_ids"] = record["measurement"]["gt_ids"]
+        request = self.request(snapshot, repaired)
+        request["options"] = {**request["options"], "round": 2, "pool_used": 0.25,
+                              "previous_ledger": first["provenance"]["ledger"]}
+        report = self.analyze(request)
+        self.assertEqual(report["failures"], [])
+        self.assertIn("no group", report["limitations"][-1])
+        ledger = json.loads(self.artifacts.path(report["provenance"]["ledger"]).read_text())
+        self.assertEqual([(entry["round"], list(entry["groups"])) for entry in ledger["rounds"]], [(1, ["top=red"]), (2, [])])
+        (cause,) = ledger["causes"].values()
+        self.assertEqual((cause["name"], cause["last_seen"], cause["checked_in_latest"]), ("top=red", 1, None))
 
     def test_without_verification_neither_the_vlm_nor_the_images_are_needed(self):
         _, records = self.dataset()

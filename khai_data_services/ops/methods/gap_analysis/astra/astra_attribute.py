@@ -317,8 +317,9 @@ class AstraAttribute(GapAnalysisMethod):
     version = COMPONENT_VERSION
 
     def run(self, request: Mapping[str, Any], context: Any) -> dict[str, Any]:
-        """The gap report of ``request`` (see the module docstring). Raises ``ValueError`` when no query can be matched to
-        an image with attributes or no weak group is found, ``AstraError`` when the VLM cannot be reached, and a retryable
+        """The gap report of ``request`` (see the module docstring). Without a weak group it has no ``failures`` and its last
+        limitation says why: nothing is left to repair, so a DEFT loop ends there. Raises ``ValueError`` when no query can
+        be matched to an image with attributes, ``AstraError`` when the VLM cannot be reached, and a retryable
         ``ProviderError`` ``vlm_rate_limited`` when the VLM endpoint still rate-limits it after the retries.
         """
         params, rows = self.params, list(request["rows"])
@@ -341,8 +342,11 @@ class AstraAttribute(GapAnalysisMethod):
         count = len(candidates) if params["selection"] == "budget" else params["weak_group_count"]
         weak, groups = rank_groups(stats, params, candidates, tally, count)
         failures = report_failures(weak, stats, params)
+        limitations = ["Failures are observed measurements, not causal explanations.",
+                       "A violation counts as confirmed only when a VLM sees the claim in the reference and not in the retrieved image."]
         if not failures:
-            raise ValueError("No weak groups were found; lower minimum_support or min_confirm")
+            limitations.append(f"There is no group to repair with minimum_support {params['minimum_support']} and min_confirm "
+                               f"{params['min_confirm']}. Lower values find smaller groups, or failures the VLM confirms less often.")
         records = stats["records"]
         identity = request["identity"]
         samples = [{"sample_id": r["sample_id"], "hardness": r["hardness"], "bad": r["failed"],
@@ -359,5 +363,4 @@ class AstraAttribute(GapAnalysisMethod):
                                                               "vlm_confirmed", "confirm_rate", "score")} for g in weak],
                             "vlm": {"model": params["model"], "verified": params["verify"], "planned_calls": len(planned),
                                     "calls_made": client.calls_made if client else 0, "cache_hits": client.cache_hits if client else 0}},
-                "limitations": ["Failures are observed measurements, not causal explanations.",
-                                "A violation counts as confirmed only when a VLM sees the claim in the reference and not in the retrieved image."]}
+                "limitations": limitations}
