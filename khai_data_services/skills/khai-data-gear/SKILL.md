@@ -13,7 +13,7 @@ made of such steps:
 |---|---|
 | What DEFT is, its rules, and its ready workflow file | `khai/skills/deft/` |
 | Each step: its card (`skill.yaml`) and its text (`SKILL.md`) | `khai/skills/deft-*/` |
-| The rules that decide in the host (routes, the best checkpoint, the rows so far) | `khai/harness/cv/deft/` |
+| The rules that decide in the host (routes, the best checkpoint, the rows so far) | `scripts/` in `khai/skills/deft-route/`, `deft-keep-best/` and `deft-train/` |
 | The engine that runs a workflow file | `khai/harness/workflow/`, `docs/harness/workflow-engine.md` |
 
 Change a rule or the order of the steps there, not here.
