@@ -3,6 +3,7 @@
 """gap_analysis.astra_attribute: failures from attribute metadata, VLM confirmation, ranking, report shape."""
 import email.message
 import email.utils
+import http.client
 import io
 import json
 import tempfile
@@ -461,6 +462,26 @@ class ClientTests(unittest.TestCase):
         self.assertEqual((type(error), sleeps), (AstraError, []))
         error, sleeps, _ = self._client_calls(*(http_error(500) for _ in range(6)))
         self.assertEqual((type(error), len(sleeps)), (AstraError, 5))
+
+    def test_a_connection_dropped_after_the_request_is_retried_like_an_unreachable_endpoint(self):
+        """Regression: http.client.RemoteDisconnected (the endpoint closed the connection without a reply) used to escape
+        the retries and end the whole analysis; so did a reset connection and a reply cut short."""
+        dropped = (http.client.RemoteDisconnected("Remote end closed connection without response"),
+                   ConnectionResetError(104, "Connection reset by peer"), http.client.IncompleteRead(b"{"))
+        verdicts, sleeps, logs = self._client_calls(*dropped, ANSWER)
+        self.assertEqual((verdicts, sleeps), ([{"a": True, "b": False, "reason": "", "issue": "other"}], [1.0, 2.0, 4.0]))
+        self.assertIn("got RemoteDisconnected: retry 1 of 5", logs[0])
+
+    def test_a_connection_dropped_on_every_retry_ends_with_an_astra_error(self):
+        error, sleeps, _ = self._client_calls(*(http.client.RemoteDisconnected("closed") for _ in range(6)))
+        self.assertEqual((type(error), len(sleeps)), (AstraError, 5))   # counted as one failed call by the analysis
+
+    def test_a_dropped_connection_during_the_advice_call_leaves_the_round_without_advice(self):
+        """The router's advice call goes through the same retries; once they are spent, the round mines (no suggestion)."""
+        client = AstraClient({**PARAMS, "api_key_env": "ASTRA_TEST_KEY"}, api_key="k")
+        with mock.patch.object(AstraClient, "_post", side_effect=http.client.RemoteDisconnected("closed")), \
+                mock.patch.object(astra_client.time, "sleep"), self.assertRaises(AstraError):
+            client.advise({"RC-01": {"name": "top=red", "rates": [(1, 0.4), (2, 0.3)]}})
 
     def test_retry_after_is_seconds_or_an_http_date(self):
         now = 1_800_000_000.0

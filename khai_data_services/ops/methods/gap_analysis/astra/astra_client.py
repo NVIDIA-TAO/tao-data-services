@@ -10,14 +10,16 @@ call (HTTP 401 or 403, not retried). Verdicts are appended to a JSONL cache, so 
 without paying for the same call twice; images are not stored, only the model's answers. Each image names its ``detail``
 ("auto", the API's default), which the API reference requires: a vLLM build refuses an image without it (HTTP 400).
 
-A call that fails with a status that may fix itself (``RETRY_STATUS``), a timeout or an unreachable endpoint is retried
-up to ``MAX_RETRIES`` times: after the endpoint's ``Retry-After`` when it sent one (seconds or an HTTP date), else after an
+A call that fails with a status that may fix itself (``RETRY_STATUS``), a timeout, an unreachable endpoint or a connection
+dropped once the request was sent (``TRANSIENT_ERRORS``: the endpoint closed it without a reply, reset it, or cut the reply
+short) is retried up to ``MAX_RETRIES`` times: after the endpoint's ``Retry-After`` when it sent one (seconds or an HTTP date), else after an
 exponential backoff (``backoff_seconds``: 2 s doubled per retry, at most 60 s, half of it jitter). Each retry is logged
 (WARNING) and so is the failure that ends them (ERROR). A call still rate-limited (HTTP 429) after its retries, or asked to
 wait longer than ``MAX_RETRY_AFTER_SECONDS``, raises ``AstraRateLimited``: the analysis stops, and its plan resumes later.
 """
 import base64
 import hashlib
+import http.client
 import io
 import json
 import logging
@@ -82,6 +84,12 @@ Reply with JSON only, no other text, in exactly this shape (one entry per group,
 {{"causes": [{{"id": "RC-01", "action": "mine", "reason": "one short sentence"}}]}}
 """
 RETRY_STATUS = (408, 409, 429, 500, 502, 503, 504)   # other 4xx will not fix themselves
+# Failures that may fix themselves besides an HTTP status: no reply in time, an unreachable endpoint (URLError), a reply that
+# is not JSON, and a connection dropped after the request was sent, which urllib does not wrap in URLError
+# (http.client.RemoteDisconnected and IncompleteRead are HTTPException; a reset or broken connection is ConnectionError).
+# ssl.SSLError raised on its own is not added: what TLS failures are retried is unchanged (one at connect time already
+# arrives as URLError, as before).
+TRANSIENT_ERRORS = (urllib.error.URLError, TimeoutError, json.JSONDecodeError, http.client.HTTPException, ConnectionError)
 RATE_LIMITED_STATUS = 429
 MAX_RETRIES = 5                    # retries of one call after its first attempt
 BACKOFF_BASE_SECONDS = 2.0         # the wait before the first retry, doubled for each next one ...
@@ -317,7 +325,7 @@ class AstraClient:
                 if exc.code not in RETRY_STATUS:
                     LOG.error("Astra VLM call %s failed with HTTP %s, which is not retried", pair, exc.code)
                     raise error from exc
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            except TRANSIENT_ERRORS as exc:
                 cause, error = exc, AstraError(f"{type(exc).__name__}: {exc}")
             what = f"HTTP {status}" if status is not None else type(cause).__name__
             too_long = asked is not None and asked > MAX_RETRY_AFTER_SECONDS

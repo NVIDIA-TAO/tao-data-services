@@ -45,12 +45,15 @@ from khai_data_services.ops.components.gap_analyzer import Evidence
 from khai_data_services.ops import routing
 from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
 from khai_data_services.ops.methods.gap_analysis.astra.astra_attribute import VERDICTS_DETAILED_KEY
+from khai_data_services.ops.methods.gap_analysis.astra.astra_discover import DISCOVER_KEY
 from khai_data_services.ops.methods.gap_analysis.deterministic import groups as deterministic_groups
 PACKAGE = Path(__file__).resolve().parent
 ASTRA_RANKING_POLICY_ID = "astra-attribute.v1"
+DISCOVER_RANKING_POLICY_ID = "astra-discover.v1"
 DETERMINISTIC_RANKING_POLICY_ID = "task-metrics.rank1-groups.v1"
 DETERMINISTIC_V2_RANKING_POLICY_ID = "deterministic-v2.confusion-groups.v1"
 ASTRA_VERDICTS = "astra_verdicts.jsonl"   # the VLM verdict cache of one analysis, in the Job's workspace
+DISCOVER_CACHE = "discover_cache.jsonl"   # the VLM reply cache of one astra_discover analysis, in the Job's workspace
 
 
 def implementation_digest():
@@ -148,6 +151,28 @@ def astra_report(request, context, task, model_id, rows, measurements, choice):
     return registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(astra, None)
 
 
+def discover_report(request, context, task, model_id, rows, measurements, choice, taxonomy):
+    """The gap report of ``gap_analysis.astra_discover`` (``choice``) on the request's records, reusing ``taxonomy`` (the
+    previous round's, or None). Raises ValueError when the model's ``gap_options`` name no ``vocab_dir``, the measurements
+    carry no ranking, or the context names no proxy snapshot (the VLM is always shown the images)."""
+    gap_options = request.get("options") or {}
+    if not gap_options.get("vocab_dir"):
+        raise ValueError("gap_analysis.astra_discover needs the model's gap_options.vocab_dir (the dataset's "
+                         "attribute_vocab.json and accessory_vocab.json)")
+    pas = pas_trace.pas_rows(rows, pas_trace.Vocabulary(gap_options["vocab_dir"]))
+    predictions = pas_trace.measurement_predictions(measurements)
+    folder = context.workspace / IMAGES_DIR
+    snapshot = request["context"].get("snapshot")
+    if snapshot is None:
+        raise ValueError("gap_analysis.astra_discover shows the VLM the proxy images, but the analysis context names no "
+                         "snapshot: predict with a model image that sends it")
+    snapshot_images(context, snapshot, [row["file_name"] for row in pas if row["attributes"]], folder)
+    discover = {"rows": pas, "predictions": predictions, "images": str(folder), "taxonomy": taxonomy,
+                "query_types": gap_options.get("query_types", ()), "cache_path": context.workspace / DISCOVER_CACHE,
+                "identity": {"model": model_id, "task_profile": task.id, "protocol": task.protocol}}
+    return registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(discover, None)
+
+
 class TaskAnalyzer:
     """Analyzer component backed by the Job's gap-analysis method: the task's GapAnalyzer, or Astra;
     ``analyzers.analyzer`` builds one per model, setting ``descriptor`` and ``model_id``.
@@ -187,6 +212,16 @@ class TaskAnalyzer:
             ledger = routing.route(report, detailed, int(options.get("round", 1)), choice.params, options)
             policy = {"id": ASTRA_RANKING_POLICY_ID, "minimum_support": choice.params["minimum_support"]}
             routed = {"ledger": ledger, "verdicts_detailed": detailed}
+        elif choice.name == Method.ASTRA_DISCOVER:
+            options = dict(request.get("options") or {})
+            if isinstance(options.get("previous_ledger"), dict):   # in a Job: the last round's ledger, a staged artifact
+                options["previous_ledger"] = context.artifacts.read_json(options["previous_ledger"])
+            report = discover_report(request, context, task, self.model_id, rows, measurements, choice,
+                                     routing.previous_taxonomy(options))
+            found = report.pop(DISCOVER_KEY)   # the descriptions and taxonomy, kept out of the gap report
+            ledger = routing.route_types(report, int(options.get("round", 1)), choice.params, options, found["taxonomy"])
+            policy = {"id": DISCOVER_RANKING_POLICY_ID}
+            routed = {"ledger": ledger, "descriptions": found["descriptions"], "taxonomy": found["taxonomy"]}
         elif choice.name == Method.TASK_METRICS and deterministic_groups.applies(rows, measurements):
             report = deterministic_report(request, task, self.model_id, measurements, rows, choice)
             policy = {"id": DETERMINISTIC_RANKING_POLICY_ID, "minimum_support": report["minimum_support"]}

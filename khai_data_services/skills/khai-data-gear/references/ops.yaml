@@ -16,7 +16,7 @@ ops:
     components: ["analyze.<model>.<task>"]   # the bound model's analyzer
     inputs: [analysis_request]               # the kept checkpoint's evaluation's request (records by reference), sent whole
     outputs: [report]                        # the whole result is the gap report
-    methods: [astra_attribute, deterministic_v2, task_metrics]   # the analyzer component runs the Job's method. astra_attribute: PAS attribute groups
+    methods: [astra_attribute, astra_discover, deterministic_v2, task_metrics]   # the analyzer component runs the Job's method. astra_attribute: PAS attribute groups
                                                # verified by a VLM, from the measurements' ranking (trace_depth >= 1) and the proxy
                                                # images staged with the request (context.snapshot); also flows.analyze. task_metrics:
                                                # the keyword
