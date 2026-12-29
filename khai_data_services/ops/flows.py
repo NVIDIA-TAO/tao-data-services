@@ -19,6 +19,7 @@ from khai.op import registry
 from khai_data_services.ops import routing
 from khai_data_services.ops.methods.gap_analysis.astra import pas_trace, router
 from khai_data_services.ops.methods.gap_analysis.astra.astra_attribute import VERDICTS_DETAILED_KEY
+from khai_data_services.ops.methods.gap_analysis.astra.astra_discover import DISCOVER_KEY
 from khai_data_services.ops.methods.gap_analysis.deterministic import groups as deterministic_groups
 from khai_data_services.ops.components.data_enhancer import MiningRequest, RowSet
 from khai.op.components.data import read_rows, write_jsonl
@@ -48,6 +49,9 @@ Flow = Callable[[ModelPack, Job, Path], dict[str, Any]]
 MINE_POLICY = tuple(name for name in SelectionPolicy.model_fields if name != "embedding_space")
 ASTRA_VERDICTS = "astra_verdicts.jsonl"   # the VLM verdict cache of an ``astra_attribute`` analysis (output folder)
 ASTRA_VERDICTS_DETAILED = "astra_verdicts_detailed.jsonl"   # one line per VLM-checked claim, with its reason (output folder)
+DISCOVER_CACHE = "discover_cache.jsonl"   # the VLM reply cache of an ``astra_discover`` analysis (output folder)
+DISCOVER_DESCRIPTIONS = "descriptions.jsonl"   # one line per described failure, with its type (output folder)
+DISCOVER_TAXONOMY = "taxonomy.json"   # the failure types the round used (output folder; also in the ledger)
 
 
 def _astra_report(pack: ModelPack, job: Job, choice: Any, rows: list[dict[str, Any]], measurements: list[dict[str, Any]],
@@ -85,6 +89,39 @@ def _astra_report(pack: ModelPack, job: Job, choice: Any, rows: list[dict[str, A
     return report
 
 
+def _discover_report(pack: ModelPack, job: Job, choice: Any, rows: list[dict[str, Any]], measurements: list[dict[str, Any]],
+                     output: Path | None) -> dict[str, Any]:
+    """The gap report of ``gap_analysis.astra_discover``: failure types a VLM defines from a described sample of the
+    failing queries. The rows, the vocabulary and the ranking are read as ``_astra_report`` reads them; the round's
+    taxonomy is the one its previous ledger carries (``gap_options.previous_ledger``), or a new one in a first round. With
+    an ``output`` the descriptions, the taxonomy and the round's root-cause ledger (``routing.route_types``) are written
+    beside the report, and the VLM replies are cached there, so a rerun is free.
+    """
+    gap_options = pack.gap_analyzer.options(job.get("options", {}).get("gap_options"))
+    if not gap_options.get("vocab_dir"):
+        raise ValueError("gap_analysis.astra_discover needs options.gap_options.vocab_dir")
+    rows = pas_trace.pas_rows(rows, pas_trace.Vocabulary(gap_options["vocab_dir"]))
+    if gap_options.get("trace"):
+        predictions = pas_trace.trace_predictions(rows, pas_trace.load_trace(gap_options["trace"]))
+    else:
+        predictions = pas_trace.measurement_predictions(measurements)
+    taxonomy = routing.previous_taxonomy(gap_options)
+    analyzer = pack.gap_analyzer
+    request = {"rows": rows, "predictions": predictions, "images": job["dataset"]["images"],
+               "query_types": gap_options.get("query_types", ()), "taxonomy": taxonomy,
+               "cache_path": output / DISCOVER_CACHE if output else None,
+               "identity": {"model": analyzer.model_id, "task_profile": analyzer.pack.manifest["tasks"][0],
+                            "protocol": analyzer.task.protocol}}
+    report = registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(request, None)
+    found = report.pop(DISCOVER_KEY)   # not part of the gap report: their own files, every run
+    if output:
+        write_jsonl(output / DISCOVER_DESCRIPTIONS, found["descriptions"])
+        atomic_json(output / DISCOVER_TAXONOMY, found["taxonomy"])
+        atomic_json(output / router.LEDGER_FILE, routing.route_types(report, int(gap_options.get("round", 1)), choice.params,
+                                                                     gap_options, found["taxonomy"]))
+    return report
+
+
 def _deterministic_report(pack: ModelPack, choice: Any, rows: list[dict[str, Any]], measurements: list[dict[str, Any]],
                           gap_options: Mapping[str, Any]) -> dict[str, Any]:
     """The gap report of ``gap_analysis.task_metrics`` run deterministically (when the measurements carry a ranking and the rows a caption): weak keyword
@@ -117,8 +154,8 @@ def _analysis(pack: ModelPack, job: Job, output: Path | None = None, rows=None) 
     """``(rows, measurements, gap report)`` of the job's dataset. The report is the task analyzer's
     (``gap_analysis.task_metrics``: the deterministic attribute-group method when the measurements carry a ranking and
     the rows a caption, else the task's own analyzer) or, when the Job
-    names it, ``gap_analysis.astra_attribute``'s or ``gap_analysis.deterministic_v2``'s (which scores the rows with the
-    pack's own encoders).
+    names it, ``gap_analysis.astra_attribute``'s, ``gap_analysis.astra_discover``'s or ``gap_analysis.deterministic_v2``'s
+    (which scores the rows with the pack's own encoders).
     """
     if rows is None:
         rows = read_rows(job["dataset"]["manifest"])
@@ -131,6 +168,8 @@ def _analysis(pack: ModelPack, job: Job, output: Path | None = None, rows=None) 
         return rows, measurements, registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(request, None)
     if choice.name == Method.ASTRA_ATTRIBUTE:
         return rows, measurements, _astra_report(pack, job, choice, rows, measurements, output)
+    if choice.name == Method.ASTRA_DISCOVER:
+        return rows, measurements, _discover_report(pack, job, choice, rows, measurements, output)
     gap_options = job.get("options", {}).get("gap_options")
     if choice.name == Method.TASK_METRICS and deterministic_groups.applies(rows, measurements):
         return rows, measurements, _deterministic_report(pack, choice, rows, measurements, pack.gap_analyzer.options(gap_options))
