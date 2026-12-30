@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """khai-data-services: the KHAI data gear's ops (the `data` stack plug-in: gap analysis, mining,
 augmentation, generation, auto-labeling, verification and the dataset services). The gear's rules
-(its steps and decisions on the host) are khai's: khai/skills/deft* and khai.harness.cv.deft."""
+(its steps and decisions on the host) are khai's: khai/skills/data-gear and khai.harness.cv.deft."""
 from importlib.metadata import PackageNotFoundError, version
 
 try:

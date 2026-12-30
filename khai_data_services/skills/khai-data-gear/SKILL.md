@@ -11,9 +11,9 @@ made of such steps:
 
 | What | Where (tao-core) |
 |---|---|
-| What DEFT is, its rules, and its ready workflow file | `khai/skills/deft/` |
-| Each step: its card (`skill.yaml`) and its text (`SKILL.md`) | `khai/skills/deft-*/` |
-| The rules that decide in the host (routes, the best checkpoint, the rows so far) | `scripts/` in `khai/skills/deft-route/`, `deft-keep-best/` and `deft-train/` |
+| What DEFT is, its rules, and its ready workflow file | `khai/skills/data-gear/` |
+| Each step: its card (`skill.yaml`) and its text (`SKILL.md`) | `khai/skills/data-gear/*/` |
+| The rules that decide in the host (routes, the best checkpoint, the rows so far) | `scripts/` in `khai/skills/data-gear/route/`, `data-gear/keep-best/` and `data-gear/train/` |
 | The engine that runs a workflow file | `khai/harness/workflow/`, `docs/harness/workflow-engine.md` |
 
 Change a rule or the order of the steps there, not here.
@@ -25,18 +25,18 @@ one. `tests/gear/test_ops_yaml.py` keeps it equal to the cards.
 
 | Op | What it does | Started by |
 |---|---|---|
-| `analyze` | Finds the failures with the task's gap analyzer, from the predictions that the evaluation saved. No model is loaded. | `deft-analyze` |
-| `mine` | Selects pool samples near the failures. This image has the neighbour selector (`select.annotated.embedding-neighbors`). | `deft-mine`, which runs `mine.<model>` in the PyTorch image |
+| `analyze` | Finds the failures with the task's gap analyzer, from the predictions that the evaluation saved. No model is loaded. | `data-gear/analyze` |
+| `mine` | Selects pool samples near the failures. This image has the neighbour selector (`select.annotated.embedding-neighbors`). | `data-gear/mine`, which runs `mine.<model>` in the PyTorch image |
 | `profile` | Counts the pool samples not trained on yet. | no step now |
 | `check_embeddings` | Checks that every query and pool sample has an embedding in the policy's space. | no step now |
 
-The dataset services (`probe`, `snapshot`, `check_disjoint`) also run in this image. KHAI's `deft-data` steps start them.
+The dataset services (`probe`, `snapshot`, `check_disjoint`) also run in this image. KHAI's `data-gear/data` steps start them.
 
 ## Not used or not built yet
 
 KHAI has no step for `augment`, `auto_label` and `verify`. `augment.guided_augment` works, but nothing starts it. The
 methods of the other two, and `synthetic.copy_paste`, are skeletons that fail with `not_implemented`. Synthetic data
-comes from `generate` in the PyTorch image (KHAI's skill `deft-generate`).
+comes from `generate` in the PyTorch image (KHAI's skill `data-gear/generate`).
 
 ## Where the ops run
 

@@ -5,7 +5,7 @@
 Own the data gear's ops: the `khai.stacks` ops plug-in `khai_data_services.ops` (the data stack —
 model-free: gap analysis, mining, augmentation, generation, auto-labeling, verification, dataset
 services). The data gear's steps and decisions are khai's (tao-khai
-`khai/skills/deft*/`); change them there.
+`khai/skills/data-gear/`); change them there.
 This folder is both the project root (the `khai-data-services` distribution) and the import package
 `khai_data_services`; TAO's code and root files elsewhere in the repository are untouched and
 nothing here imports `nvidia_tao_*`. Shared contracts live in tao-core's `khai.core.cv`; the runner

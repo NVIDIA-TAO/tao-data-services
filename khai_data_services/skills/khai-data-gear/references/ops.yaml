@@ -13,7 +13,7 @@ ops:
   - name: analyze
     summary: Find the failures with the task's gap analyzer, from saved predictions; no model is loaded.
     stack: data
-    started_by: [deft-analyze]
+    started_by: [data-gear/analyze]
     components: ["analyze.<model>.<task>"]   # the bound model's analyzer
     inputs: [analysis_request, options]      # the best checkpoint's evaluation's request (records by reference), sent
                                              # whole; in a loop with the round, the pool's use and the last ledger
@@ -37,7 +37,7 @@ ops:
   - name: mine
     summary: Select pool samples near the failures with the site's mining method.
     stack: data
-    started_by: [deft-mine]
+    started_by: [data-gear/mine]
     components: [select.annotated.embedding-neighbors, "mine.<model>"]   # neighbour selector, or hybrid mining
     inputs: [schema_version, report, routing, embeddings, checkpoint, proxy, pool, heldout, configuration, exclude]
     outputs: [count, sample_ids]
