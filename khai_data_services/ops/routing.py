@@ -43,6 +43,26 @@ def route(report: Mapping[str, Any], detailed: list[dict[str, Any]], round_numbe
                         rule)
 
 
+def route_types(report: Mapping[str, Any], round_number: int, params: Mapping[str, Any],
+                gap_options: Mapping[str, Any], taxonomy: Mapping[str, Any]) -> dict[str, Any]:
+    """The router for a ``gap_analysis.astra_discover`` round: the ledger after this round with a cause per failure type of
+    the report (its ``types``: those for a person, ``gap_action``, included, under ``review``), the round's ``set_aside``
+    (the described failures that fit no type) and the round's ``taxonomy``, which the next round reuses (it reads it from
+    ``gap_options.previous_ledger``) so a type keeps its name, and so its cause, across rounds. There are no per-claim
+    verdict rows, so only the ``fixed_min_reduction`` rule can make a cause fixed."""
+    ledger = route({**report, "failures": report["types"]}, [], round_number, {**params, "verify": True}, gap_options)
+    ledger["taxonomy"] = dict(taxonomy)
+    ledger["set_aside"] = {"round": round_number, "types": list(report.get("set_aside") or [])}
+    return ledger
+
+
+def previous_taxonomy(gap_options: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The taxonomy the last round's ledger carries (``gap_options.previous_ledger``), or None for a first round or a
+    ledger an ``astra_attribute`` round wrote (which has none)."""
+    ledger = _previous_ledger(gap_options)
+    return dict(ledger["taxonomy"]) if ledger and ledger.get("taxonomy") else None
+
+
 def route_discover(folder: Path, round_number: int, params: Mapping[str, Any], gap_options: Mapping[str, Any]) -> dict[str, Any]:
     """The router for a gap skill ``discover`` round: ``folder`` holds its ``gap_report.json``, ``taxonomy.json`` and
     ``descriptions.jsonl`` (see ``discover_input``). The ledger is the same as ``route``'s (a cause per taxonomy type; those

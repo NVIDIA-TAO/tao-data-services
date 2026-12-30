@@ -67,6 +67,8 @@ def attempt_of(failure: Mapping[str, Any], round_number: int,
                "confirm_rate": confirm, "model_error_rate": violation * confirm, "verified": bool(vlm.get("decided"))}
     if failure.get("gap_action"):     # the gap analysis itself says this group is not a model error to mine for
         attempt["gap_action"] = failure["gap_action"]
+    if failure.get("task_groups"):    # a group that is not an attribute group (astra_discover's failure type): the
+        attempt["task_groups"] = list(failure["task_groups"])   # attribute groups its queries violate, for generating
     return attempt
 
 
