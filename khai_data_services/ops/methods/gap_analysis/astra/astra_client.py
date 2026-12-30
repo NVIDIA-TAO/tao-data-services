@@ -16,6 +16,8 @@ short) is retried up to ``MAX_RETRIES`` times: after the endpoint's ``Retry-Afte
 exponential backoff (``backoff_seconds``: 2 s doubled per retry, at most 60 s, half of it jitter). Each retry is logged
 (WARNING) and so is the failure that ends them (ERROR). A call still rate-limited (HTTP 429) after its retries, or asked to
 wait longer than ``MAX_RETRY_AFTER_SECONDS``, raises ``AstraRateLimited``: the analysis stops, and its plan resumes later.
+
+Each request is an LLM span of the analysis's NeMo Relay trace, when it has one (``relay_trace``).
 """
 import base64
 import hashlib
@@ -34,6 +36,8 @@ from collections.abc import Mapping, Sequence
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
+
+from khai_data_services.ops.methods.gap_analysis.astra import relay_trace
 
 PROMPT_VERSION = "detailed-v1"   # part of the cache key: a verdict cached without a reason is never reused
 ISSUES = ("clear", "ambiguous_value", "occluded_or_small", "low_quality", "other")
@@ -313,7 +317,7 @@ class AstraClient:
         while True:
             status, asked, cause = None, None, None
             try:
-                return parse(extract_text(self._post(body)))
+                return parse(extract_text(relay_trace.request(body, pair, lambda: self._post(body))))
             except urllib.error.HTTPError as exc:
                 status, cause = exc.code, exc
                 detail = exc.read().decode("utf-8", "replace")[:300]
