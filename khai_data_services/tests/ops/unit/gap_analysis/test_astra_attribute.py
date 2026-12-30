@@ -178,6 +178,31 @@ class MethodTests(unittest.TestCase):
         report = self.run_method({**PARAMS, "target_rows": 6, "rows_per_group": 4})
         self.assertEqual([len(f["sample_ids"]) for f in report["failures"]], [4, 2])
 
+    def test_a_model_that_fails_nowhere_gets_a_report_without_failures(self):
+        rows, predictions = dataset()
+        right = [prediction and {**prediction, "top": prediction["gt"]} for prediction in predictions]
+        for verify in (False, True):
+            with self.subTest(verify=verify), mock.patch.object(astra, "AstraClient", FakeClient):
+                report = self.run_method({**PARAMS, "verify": verify}, rows=rows, predictions=right)
+                self.assertEqual((report["sample_count"], report["bad_sample_count"], report["failures"]), (24, 0, []))
+                self.assertEqual((report["summary"]["weak_groups"], report["summary"]["vlm"]["calls_made"]), ([], 0))
+                self.assertIn("no group", report["limitations"][-1])
+
+    def test_failures_that_the_vlm_does_not_confirm_make_no_weak_group(self):
+        class Refutes(FakeClient):
+            def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id):
+                FakeClient.calls_made += 1
+                return [{"a": False, "b": False, "reason": "not in the reference", "issue": "clear"} for _ in claims]
+
+        with mock.patch.object(astra, "AstraClient", Refutes):
+            report = self.run_method({**PARAMS, "verify": True})
+        self.assertEqual((report["bad_sample_count"], report["failures"]), (12, []))   # the queries still fail
+        self.assertEqual({row["cause"] for row in report["verdicts_detailed"]}, {"reference_label"})
+        self.assertIn("min_confirm 0.2", report["limitations"][-1])   # what decided it, to read in the report
+
+    def test_a_report_with_failures_says_nothing_about_missing_ones(self):
+        self.assertEqual(len(self.run_method(PARAMS)["limitations"]), 2)
+
     def test_no_predictions_raise(self):
         with self.assertRaises(ValueError):
             self.run_method(PARAMS, predictions=[None] * 20)

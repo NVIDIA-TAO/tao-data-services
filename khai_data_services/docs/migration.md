@@ -21,7 +21,7 @@ Sources: khai-cv `120c0ee`, khai-harness `9be804b`, khai-core `e01007e`.
 
 The distribution is `khai-data-services`. It is found through the `khai.stacks` entry point (op
 side). The data gear's steps and decisions, once `khai_data_services.gear`, moved back to khai
-(`khai.harness.cv.runner.gears.data_gear`), so the host needs no install of this repository.
+(`khai/skills/data-gear/`, `khai.harness.cv.deft`), so the host needs no install of this repository.
 
 ## Notes
 

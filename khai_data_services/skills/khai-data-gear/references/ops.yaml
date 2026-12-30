@@ -1,10 +1,11 @@
-# The ops this gear package starts as Jobs. tests/gear/test_ops_yaml.py checks it against the builders and
-# against `khai-op describe`. The common steps (evaluate, predict, train, keep_best) belong to the harness.
+# The data gear's ops in this image. `started_by` names KHAI's step cards (khai/skills/<skill>/skill.yaml) that
+# start an op; an empty list means that no step of KHAI starts it now. tests/gear/test_ops_yaml.py checks this
+# file against the cards and against `khai-op describe`.
 ops:
   - name: profile
     summary: Count the pool samples not trained on yet.
     stack: data
-    started_by: [check_pool]
+    started_by: []
     components: [inspect.pool.remaining]
     inputs: [schema_version, pool, exclude]
     outputs: [count]
@@ -12,9 +13,10 @@ ops:
   - name: analyze
     summary: Find the failures with the task's gap analyzer, from saved predictions; no model is loaded.
     stack: data
-    started_by: [analyze]
+    started_by: [data-gear/analyze]
     components: ["analyze.<model>.<task>"]   # the bound model's analyzer
-    inputs: [analysis_request]               # the kept checkpoint's evaluation's request (records by reference), sent whole
+    inputs: [analysis_request, options]      # the best checkpoint's evaluation's request (records by reference), sent
+                                             # whole; in a loop with the round, the pool's use and the last ledger
     outputs: [report]                        # the whole result is the gap report
     methods: [astra_attribute, astra_discover, deterministic_v2, task_metrics]   # the analyzer component runs the Job's method. astra_attribute: PAS attribute groups
                                                # verified by a VLM, from the measurements' ranking (trace_depth >= 1) and the proxy
@@ -25,9 +27,9 @@ ops:
                                                # deterministic_v2: the lowest-AP queries and their attribute confusions, scored with the
                                                # evaluation's embeddings (context.embeddings), no model
   - name: check_embeddings
-    summary: Before any Job, check every query and pool sample has an embedding in the policy's space.
+    summary: Check that every query and pool sample has an embedding in the policy's space.
     stack: data
-    started_by: [mine]                       # the mine step's precondition, for the neighbour selector only
+    started_by: []
     components: []                           # a dataset service, not a component
     inputs: [datasets, space]
     outputs: []
@@ -35,7 +37,7 @@ ops:
   - name: mine
     summary: Select pool samples near the failures with the site's mining method.
     stack: data
-    started_by: [mine]
+    started_by: [data-gear/mine]
     components: [select.annotated.embedding-neighbors, "mine.<model>"]   # neighbour selector, or hybrid mining
     inputs: [schema_version, report, routing, embeddings, checkpoint, proxy, pool, heldout, configuration, exclude]
     outputs: [count, sample_ids]
