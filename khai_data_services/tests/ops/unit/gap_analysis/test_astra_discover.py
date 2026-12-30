@@ -234,8 +234,11 @@ class GenerateGroupTests(unittest.TestCase):
         self.assertNotIn("task_groups", router.attempt_of(failure, 1))
 
     def test_the_harness_round_choice_generates_for_a_type_through_its_groups(self):
-        """The real ledger of two rounds, read by the harness's own round choice (khai.harness)."""
-        from khai.harness.cv.runner.gears.data_gear.decisions.routing import round_choice
+        """The real ledger of two rounds, read by KHAI's own round choice: a rule of its skill ``data-gear/route``."""
+        from khai.harness.skills import SKILLS_ROOT
+        from khai.harness.workflow.skill_code import SkillCode
+        from khai.harness.workflow.skills import SkillFolders
+        round_choice = SkillCode(SkillFolders(SKILLS_ROOT)).get("data-gear/route", "scripts/routing.py:round_choice")
         first, _ = run()
         taxonomy = first.pop(astra_discover.DISCOVER_KEY)["taxonomy"]
         ledger = routing.route_types(first, 1, PARAMS, {}, taxonomy)
