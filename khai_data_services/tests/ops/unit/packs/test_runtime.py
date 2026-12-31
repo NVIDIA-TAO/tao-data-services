@@ -15,6 +15,7 @@ from khai.op.jobs import JobArtifacts, JobContext
 from khai_data_services.ops import routing
 from khai_data_services.ops.analyzers import analyzer
 from khai_data_services.ops.methods.gap_analysis.astra import astra_attribute
+from khai_data_services.ops.methods.gap_analysis.astra import usage
 from khai_data_services.ops.methods.gap_analysis.astra.astra_client import AstraError
 from khai_data_services.ops.services import snapshot_dataset
 from support import referring_request, resolved
@@ -65,7 +66,7 @@ class FakeVlm:
     def __init__(self, params, cache_path=None, seed_cache=None, api_key=None):
         self.calls_made = self.cache_hits = 0
 
-    def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id):
+    def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id, groups=()):
         FakeVlm.shown.append((Path(reference_image).read_bytes(), Path(retrieved_image).read_bytes()))
         self.calls_made += 1
         return [{"a": True, "b": False, "reason": "the retrieved top is blue", "issue": "wrong colour"} for _ in claims]
@@ -151,6 +152,19 @@ class AstraAnalyzerTests(unittest.TestCase):
         self.assertEqual(len(saved["verdicts_detailed"]), 3)                    # one row per VLM-checked claim
         self.assertNotIn("verdicts_detailed", report["gap_report"])             # the rows are not in the gap report
         self.assertNotIn("verdicts_detailed", saved["report"])
+
+    def test_the_report_says_what_the_vlm_used_in_all_and_for_each_group(self):
+        answer = FakeVlm.verify
+
+        def verify(vlm, caption, claims, *images, groups=()):
+            usage.record(groups, 1000, 21)   # as the client counts one answered request
+            return answer(vlm, caption, claims, *images, groups=groups)
+
+        with mock.patch.object(FakeVlm, "verify", verify):
+            report = self.analyze(self.request(*self.dataset()))
+        used = report["provenance"]["model_usage"]
+        self.assertEqual((used["calls"], used["input_tokens"], used["output_tokens"]), (3, 3000, 63))
+        self.assertEqual(used["by_group"], {"top=red": {"calls": 3, "input_tokens": 3000, "output_tokens": 63}})
 
     def next_round(self, data, report, advise):
         """The analysis of round 2 of ``data`` with round 1's ``report``'s ledger (a staged artifact, as KHAI passes it)
