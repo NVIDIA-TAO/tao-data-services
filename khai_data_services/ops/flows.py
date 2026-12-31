@@ -17,7 +17,7 @@ from khai.core.cv.validation import atomic_json
 from khai.core.cv.vocab import Method, Module
 from khai.op import registry
 from khai_data_services.ops import routing
-from khai_data_services.ops.methods.gap_analysis.astra import pas_trace, router
+from khai_data_services.ops.methods.gap_analysis.astra import pas_trace, relay_trace, router
 from khai_data_services.ops.methods.gap_analysis.astra.astra_attribute import VERDICTS_DETAILED_KEY
 from khai_data_services.ops.methods.gap_analysis.astra.astra_discover import DISCOVER_KEY
 from khai_data_services.ops.methods.gap_analysis.deterministic import groups as deterministic_groups
@@ -167,9 +167,11 @@ def _analysis(pack: ModelPack, job: Job, output: Path | None = None, rows=None) 
         request = {**_deterministic_v2_inputs(pack, job), "rows": rows, "images": Path(images).resolve()}
         return rows, measurements, registry.get(Module.GAP_ANALYSIS, choice.name)(choice.params).run(request, None)
     if choice.name == Method.ASTRA_ATTRIBUTE:
-        return rows, measurements, _astra_report(pack, job, choice, rows, measurements, output)
+        with relay_trace.tracing(output if choice.params["verify"] else None):
+            return rows, measurements, _astra_report(pack, job, choice, rows, measurements, output)
     if choice.name == Method.ASTRA_DISCOVER:
-        return rows, measurements, _discover_report(pack, job, choice, rows, measurements, output)
+        with relay_trace.tracing(output):
+            return rows, measurements, _discover_report(pack, job, choice, rows, measurements, output)
     gap_options = job.get("options", {}).get("gap_options")
     if choice.name == Method.TASK_METRICS and deterministic_groups.applies(rows, measurements):
         return rows, measurements, _deterministic_report(pack, choice, rows, measurements, pack.gap_analyzer.options(gap_options))

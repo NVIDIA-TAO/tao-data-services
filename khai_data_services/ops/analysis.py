@@ -43,7 +43,7 @@ from khai.op.components.data import read_rows
 from khai_data_services.ops.tasks import known_vectors
 from khai_data_services.ops.components.gap_analyzer import Evidence
 from khai_data_services.ops import routing
-from khai_data_services.ops.methods.gap_analysis.astra import pas_trace
+from khai_data_services.ops.methods.gap_analysis.astra import pas_trace, relay_trace
 from khai_data_services.ops.methods.gap_analysis.astra.astra_attribute import VERDICTS_DETAILED_KEY
 from khai_data_services.ops.methods.gap_analysis.astra.astra_discover import DISCOVER_KEY
 from khai_data_services.ops.methods.gap_analysis.deterministic import groups as deterministic_groups
@@ -204,22 +204,24 @@ class TaskAnalyzer:
             report = deterministic_v2_report(request, context, self.model_id, task, rows)
             policy = {"id": DETERMINISTIC_V2_RANKING_POLICY_ID}
         elif choice.name == Method.ASTRA_ATTRIBUTE:
-            report = astra_report(request, context, task, self.model_id, rows, measurements, choice)
-            detailed = report.pop(VERDICTS_DETAILED_KEY, [])   # the router's input, kept out of the gap report
-            options = dict(request.get("options") or {})
-            if isinstance(options.get("previous_ledger"), dict):   # in a Job: the last round's ledger, a staged artifact
-                options["previous_ledger"] = context.artifacts.read_json(options["previous_ledger"])
-            ledger = routing.route(report, detailed, int(options.get("round", 1)), choice.params, options)
+            with relay_trace.tracing(context.workspace if choice.params["verify"] else None):
+                report = astra_report(request, context, task, self.model_id, rows, measurements, choice)
+                detailed = report.pop(VERDICTS_DETAILED_KEY, [])   # the router's input, kept out of the gap report
+                options = dict(request.get("options") or {})
+                if isinstance(options.get("previous_ledger"), dict):   # in a Job: the last round's ledger, a staged artifact
+                    options["previous_ledger"] = context.artifacts.read_json(options["previous_ledger"])
+                ledger = routing.route(report, detailed, int(options.get("round", 1)), choice.params, options)
             policy = {"id": ASTRA_RANKING_POLICY_ID, "minimum_support": choice.params["minimum_support"]}
             routed = {"ledger": ledger, "verdicts_detailed": detailed}
         elif choice.name == Method.ASTRA_DISCOVER:
             options = dict(request.get("options") or {})
             if isinstance(options.get("previous_ledger"), dict):   # in a Job: the last round's ledger, a staged artifact
                 options["previous_ledger"] = context.artifacts.read_json(options["previous_ledger"])
-            report = discover_report(request, context, task, self.model_id, rows, measurements, choice,
-                                     routing.previous_taxonomy(options))
-            found = report.pop(DISCOVER_KEY)   # the descriptions and taxonomy, kept out of the gap report
-            ledger = routing.route_types(report, int(options.get("round", 1)), choice.params, options, found["taxonomy"])
+            with relay_trace.tracing(context.workspace):
+                report = discover_report(request, context, task, self.model_id, rows, measurements, choice,
+                                         routing.previous_taxonomy(options))
+                found = report.pop(DISCOVER_KEY)   # the descriptions and taxonomy, kept out of the gap report
+                ledger = routing.route_types(report, int(options.get("round", 1)), choice.params, options, found["taxonomy"])
             policy = {"id": DISCOVER_RANKING_POLICY_ID}
             routed = {"ledger": ledger, "descriptions": found["descriptions"], "taxonomy": found["taxonomy"]}
         elif choice.name == Method.TASK_METRICS and deterministic_groups.applies(rows, measurements):
