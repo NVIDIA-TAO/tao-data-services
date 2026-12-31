@@ -74,7 +74,7 @@ class FakeClient:
     def __init__(self, params, cache_path=None, seed_cache=None, api_key=None):
         FakeClient.calls_made = 0
 
-    def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id):
+    def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id, groups=()):
         FakeClient.calls_made += 1
         return [{"a": not claim.startswith("shoes"), "b": False, "reason": f"checked {claim}", "issue": "clear"} for claim in claims]
 
@@ -190,7 +190,7 @@ class MethodTests(unittest.TestCase):
 
     def test_failures_that_the_vlm_does_not_confirm_make_no_weak_group(self):
         class Refutes(FakeClient):
-            def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id):
+            def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id, groups=()):
                 FakeClient.calls_made += 1
                 return [{"a": False, "b": False, "reason": "not in the reference", "issue": "clear"} for _ in claims]
 
@@ -209,7 +209,7 @@ class MethodTests(unittest.TestCase):
 
     def test_a_vlm_endpoint_still_rate_limiting_fails_the_job_with_a_retryable_code(self):
         class RateLimitedClient(FakeClient):
-            def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id):
+            def verify(self, caption, claims, reference_image, retrieved_image, reference_id, retrieved_id, groups=()):
                 FakeClient.calls_made += 1
                 if FakeClient.calls_made > 1:
                     raise AstraRateLimited("Astra VLM calls are still rate-limited (HTTP 429) after 5 retries", 5, 30.0)

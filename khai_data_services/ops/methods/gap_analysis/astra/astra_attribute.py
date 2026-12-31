@@ -173,7 +173,8 @@ def run_verification(client: AstraClient, planned: Sequence[Mapping[str, Any]], 
     def one(job: Mapping[str, Any]) -> tuple[Mapping[str, Any], list[dict[str, bool | None]]]:
         record = job["record"]
         return job, client.verify(record["key"][2], [claim(g) for g in job["claims"]], path(record["reference"]),
-                                  path(record["top"]), record["reference"], record["top"])
+                                  path(record["top"]), record["reference"], record["top"],
+                                  groups=[label(g) for g in job["claims"]])
 
     tally = defaultdict(lambda: {"decided": 0, "confirmed": 0})
     if not planned:

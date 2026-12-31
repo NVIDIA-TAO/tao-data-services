@@ -35,6 +35,8 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
+from khai_data_services.ops.methods.gap_analysis.astra import usage
+
 PROMPT_VERSION = "detailed-v1"   # part of the cache key: a verdict cached without a reason is never reused
 ISSUES = ("clear", "ambiguous_value", "occluded_or_small", "low_quality", "other")
 MAX_REASON_CHARS = 400
@@ -267,10 +269,12 @@ class AstraClient:
             return json.loads(response.read().decode("utf-8"))
 
     def verify(self, caption: str, claims: Sequence[str], reference_image: str, retrieved_image: str,
-               reference_id: str, retrieved_id: str, max_retries: int = MAX_RETRIES) -> list[dict[str, bool | str | None]]:
+               reference_id: str, retrieved_id: str, max_retries: int = MAX_RETRIES,
+               groups: Sequence[str] = ()) -> list[dict[str, bool | str | None]]:
         """One ``{"a", "b", "reason", "issue"}`` per claim: ``a`` = the claim holds in the reference image, ``b`` = in the retrieved one. A failed
         call is retried as the module docstring says; ``AstraRateLimited`` when it is still rate-limited after
-        ``max_retries`` retries, ``AstraError`` for any other failure that ends them."""
+        ``max_retries`` retries, ``AstraError`` for any other failure that ends them. ``groups``: the failure groups the
+        claims are about (``attribute=value``), which share the call in ``usage``."""
         key = self.cache_key(caption, claims, reference_id, retrieved_id)
         with self._lock:
             if key in self._cache:
@@ -283,7 +287,7 @@ class AstraClient:
             {"type": "input_text", "text": "Image B (retrieved):"},
             {"type": "input_image", "image_url": image_data_url(retrieved_image, self.image_side), "detail": "auto"}]}]}
         verdicts = self._call(body, lambda text: parse_verdicts(text, len(claims)), f"{reference_id} vs {retrieved_id}",
-                              max_retries)
+                              max_retries, groups)
         with self._lock:
             self.calls_made += 1
             self._cache[key] = verdicts
@@ -302,19 +306,25 @@ class AstraClient:
         body = {"model": self.model, "max_output_tokens": self.advice_max_output, "input": [{"role": "user", "content": [
             {"type": "input_text", "text": ADVICE_PROMPT.format(groups=lines, pool=pool)}]}]}
         ids = list(groups)
-        advice = self._call(body, lambda text: parse_advice(text, ids), "advice", max_retries)
+        named = [str(group["name"]) for group in groups.values() if group.get("name")]
+        advice = self._call(body, lambda text: parse_advice(text, ids), "advice", max_retries, named)
         with self._lock:
             self.calls_made += 1
         return advice
 
-    def _call(self, body: Mapping[str, Any], parse: Any, pair: str, max_retries: int) -> Any:
-        """``parse`` of the text one request returns (``pair`` names it in the log), retried as the module docstring says."""
+    def _call(self, body: Mapping[str, Any], parse: Any, pair: str, max_retries: int, groups: Sequence[str] = ()) -> Any:
+        """``parse`` of the text one request returns (``pair`` names it in the log), retried as the module docstring says.
+        Each request counts in the open ``usage`` tallies, for ``groups``: with its tokens, or without when it failed."""
         retry = 0
         while True:
-            status, asked, cause = None, None, None
+            status, asked, cause, counted = None, None, None, False
             try:
-                return parse(extract_text(self._post(body)))
+                answer = self._post(body)
+                usage.record(groups, *usage.tokens_of(answer))
+                counted = True
+                return parse(extract_text(answer))
             except urllib.error.HTTPError as exc:
+                usage.record(groups)
                 status, cause = exc.code, exc
                 detail = exc.read().decode("utf-8", "replace")[:300]
                 asked = retry_after_seconds(exc.headers.get("Retry-After") if exc.headers else None)
@@ -326,6 +336,8 @@ class AstraClient:
                     LOG.error("Astra VLM call %s failed with HTTP %s, which is not retried", pair, exc.code)
                     raise error from exc
             except TRANSIENT_ERRORS as exc:
+                if not counted:  # no answer, or one that is no JSON; an answer whose text did not parse counted already
+                    usage.record(groups)
                 cause, error = exc, AstraError(f"{type(exc).__name__}: {exc}")
             what = f"HTTP {status}" if status is not None else type(cause).__name__
             too_long = asked is not None and asked > MAX_RETRY_AFTER_SECONDS
